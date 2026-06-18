@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไขบัญชีหนี้{% else %}เพิ่มบัญชีหนี้{% endif %} · {{ car.code }}{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขบัญชีหนี้{% else %}เพิ่มบัญชีหนี้{% endif %} · {{ car.code }}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  <div class="sec-head" style="margin-top:0">{{ car.brand }} {{ car.model }} ({{ car.code }})</div>
+  <div class="grid2">
+    <div class="full">
+      <label for="{{ form.topic.id_for_label }}">{{ form.topic.label }}</label>
+      {{ form.topic }}{% if form.topic.errors %}<div class="fld-err">{{ form.topic.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.total.id_for_label }}">{{ form.total.label }}</label>
+      {{ form.total }}{% if form.total.errors %}<div class="fld-err">{{ form.total.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.paid.id_for_label }}">{{ form.paid.label }}</label>
+      {{ form.paid }}{% if form.paid.errors %}<div class="fld-err">{{ form.paid.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+      {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'car_detail' car.code %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

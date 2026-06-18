@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไขผู้ใช้{% else %}เพิ่มผู้ใช้{% endif %} · Oxlet Auto{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขผู้ใช้ · {{ target.username }}{% else %}เพิ่มผู้ใช้{% endif %}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="fld-err" style="margin-bottom:12px">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="grid2">
+    {% for field in form %}
+    <div class="{% if field.name == 'new_password' or field.name == 'note' %}full{% endif %}">
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.errors %}<div class="fld-err">{{ field.errors.0 }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'user_list' %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

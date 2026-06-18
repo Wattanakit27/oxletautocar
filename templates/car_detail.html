@@ -1,0 +1,673 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ car.code }} · Oxlet Auto{% endblock %}
+{% block pagetitle %}{{ car.code }} · {{ car.brand }} {{ car.model }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .gal-wrap{position:relative}
+  .gal-hero{width:100%;aspect-ratio:16/10;max-height:340px;border-radius:12px;overflow:hidden;
+    background:var(--panel);display:flex;align-items:center;justify-content:center;
+    cursor:zoom-in;touch-action:pan-y}
+  .gal-hero img{max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
+  @keyframes galFade{from{opacity:.25}to{opacity:1}}
+  .gal-fade{animation:galFade .22s ease}
+  .gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;
+    background:rgba(255,255,255,.92);border-radius:50%;cursor:pointer;color:var(--blue);z-index:2;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(40,60,100,.18);
+    opacity:0;transition:opacity .15s}
+  .gal-nav svg{width:22px;height:22px;stroke-width:3}
+  .gal-nav.prev{left:10px}
+  .gal-nav.next{right:10px}
+  .gal-nav:hover{background:var(--panel)}
+  .gal-wrap:hover .gal-nav,.gal-nav:focus-visible{opacity:1}
+  @media(max-width:560px){.gal-nav{display:none}}
+
+  /* ===== ดูรูปเต็มจอ (lightbox) ===== */
+  .gal-lb{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.93);display:none;
+    align-items:center;justify-content:center;touch-action:pan-y}
+  .gal-lb.open{display:flex}
+  .gal-lb img{max-width:100%;max-height:100%;object-fit:contain;-webkit-user-select:none;user-select:none;
+    pointer-events:none}
+  .gal-lb-btn{position:absolute;border:none;border-radius:50%;cursor:pointer;color:#fff;z-index:3;
+    background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    display:flex;align-items:center;justify-content:center}
+  .gal-lb-btn:active{background:rgba(255,255,255,.28)}
+  .gal-lb-close{top:max(16px,env(safe-area-inset-top));right:16px;width:46px;height:46px}
+  .gal-lb-close svg{width:22px;height:22px}
+  .gal-lb-nav{top:50%;transform:translateY(-50%);width:48px;height:48px}
+  .gal-lb-nav svg{width:26px;height:26px;stroke-width:2.5}
+  .gal-lb-nav.prev{left:14px}.gal-lb-nav.next{right:14px}
+  .gal-lb-count{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;
+    color:rgba(255,255,255,.85);font-size:14px;font-weight:600;z-index:3}
+  @media(max-width:560px){.gal-lb-nav{display:none}}
+  .gal-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .gal-th{width:72px;height:54px;object-fit:cover;border-radius:8px;cursor:pointer;
+    border:1px solid var(--line)}
+  .gal-th.on{outline:2px solid var(--blue);outline-offset:0}
+  .equip-list{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 16px}
+  .echk{display:flex;align-items:center;gap:9px;color:var(--ink-2);font-weight:500;font-size:13px}
+  .echk input{width:17px;height:17px;accent-color:var(--blue)}
+  .echk input:disabled{cursor:default}
+  .doc-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+
+  /* ===== รายละเอียดรถ (premium definition list) ===== */
+  .spec{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+  .spec .row{display:flex;justify-content:space-between;align-items:center;gap:14px;
+    padding:11px 0;border-bottom:1px solid var(--line)}
+  .spec .row .k{color:var(--mut);font-size:13px;font-weight:500;white-space:nowrap}
+  .spec .row .v{font-weight:600;text-align:right;min-width:0}
+  .st-pill{display:inline-block;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:600}
+  .st-pill.ok{background:var(--ok-soft);color:var(--ok)}
+  .st-pill.amber{background:var(--amber-soft);color:var(--amber)}
+  .st-pill.red{background:var(--red-soft);color:var(--red)}
+  @media(max-width:560px){.spec{grid-template-columns:1fr}}
+
+  /* ===== ออปชั่น/อุปกรณ์ (เช็กลิสต์ check/x) ===== */
+  .opt-list{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px}
+  .opt{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;min-width:0}
+  .opt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .opt i{flex-shrink:0}
+  .opt svg{width:16px;height:16px}
+  .opt.on{color:var(--ink)} .opt.on svg{color:var(--ok)}
+  .opt.off{color:var(--mut)} .opt.off svg{color:var(--mut)}
+  @media(max-width:560px){.opt-list{grid-template-columns:1fr}}
+  .doc-link{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:10px;
+    background:var(--soft);color:var(--ink-2);font-weight:500;font-size:13px;border:1px solid var(--line);
+    cursor:pointer;font-family:inherit}
+  .doc-link:hover{background:var(--soft-2)}
+  .doc-link svg{width:16px;height:16px}
+
+  /* ===== Popup เอกสาร ===== */
+  .doc-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px}
+  .doc-modal[hidden]{display:none}
+  .doc-modal-bg{position:absolute;inset:0;background:rgba(20,20,40,.55)}
+  .doc-modal-box{position:relative;background:var(--panel);border-radius:14px;width:min(920px,100%);height:min(86vh,100%);
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.32)}
+  .doc-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 16px;border-bottom:1px solid var(--line)}
+  .doc-modal-head b{font-size:15px}
+  .doc-modal-body{flex:1;overflow:auto;background:var(--panel);display:flex;align-items:center;justify-content:center}
+  .doc-modal-body img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .doc-modal-body iframe{width:100%;height:100%;border:none}
+  .btn.sm{padding:7px 12px;font-size:13px}
+
+  /* ===== Sale badges ===== */
+  .sbadge{display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;
+    font-size:12px;font-weight:600}
+  .sbadge svg{width:13px;height:13px}
+  .sbadge.ok{background:var(--ok-soft);color:var(--ok)}
+  .sbadge.amber{background:var(--amber-soft);color:var(--amber)}
+  .sbadge.red{background:var(--red-soft);color:var(--red)}
+  .sbadge.blue{background:var(--blue-soft);color:var(--blue)}
+  .sbadge.mut{background:var(--soft-2);color:var(--mut)}
+  .sale-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:11px 0;border-bottom:1px solid var(--line)}
+  .sale-row:last-child{border-bottom:none}
+  .sale-meta{font-size:13px;color:var(--ink-2);margin-top:3px}
+
+  /* ===== ตารางงบกำไรขาดทุน (P&L) ===== */
+  .pnl{width:100%;border-collapse:collapse}
+  .pnl td{padding:7px 2px;font-size:14px;border-bottom:1px solid var(--line)}
+  .pnl td.num{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .pnl tr:last-child td{border-bottom:none}
+  .pnl tr.sum td{color:var(--ink-2);border-top:2px solid var(--line)}
+  .pnl tr.profit td{font-size:16px;font-weight:600;border-top:2px solid var(--line)}
+  .pnl tr.debt td{font-size:13px}
+
+  /* ===== แถวแท็บ + ปุ่มแก้ไขขวาสุด ===== */
+  .tabbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+  .tabbar .tabs{flex:1;margin-bottom:0}
+  .tabbar .edit-btn{flex-shrink:0}
+  /* แท็บ -> dropdown บนมือถือ */
+  .tab-select-wrap{display:none;position:relative;flex:1;min-width:0}
+  .tab-select-wrap select{appearance:none;-webkit-appearance:none;width:100%;background:var(--blue-soft);
+    color:var(--blue);border:1px solid var(--tab-line);border-radius:12px;padding:13px 42px 13px 16px;
+    font-weight:600;font-size:15px;font-family:inherit;cursor:pointer;outline:none}
+  .tab-select-wrap .chev{position:absolute;right:15px;top:50%;transform:translateY(-50%);pointer-events:none;
+    color:var(--blue);display:flex}
+  .tab-select-wrap .chev svg{width:18px;height:18px}
+  @media(max-width:860px){.tabbar .tabs{display:none}.tab-select-wrap{display:block}}
+
+  /* ชื่อรถ + ราคาขาย (ใต้รูป) */
+  .dh-title{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+    padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .dh-name{font-size:20px;font-weight:600;line-height:1.2}
+  .dh-name .yr{color:var(--mut);font-weight:500}
+  .dh-name-sub{color:var(--mut);font-weight:500;font-size:13.5px;margin-top:4px}
+  .dh-price{text-align:right;flex-shrink:0;white-space:nowrap}
+  .dh-price .lab{font-size:11.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  .dh-price .val{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1;margin-top:2px}
+  .dh-price .val .cur{font-size:15px;font-weight:600;opacity:.55;margin-right:2px}
+  .tabpane{display:none}
+  .tabpane.on{display:block}
+  @media(max-width:560px){
+    .dh-title{flex-direction:column;gap:10px}
+    .dh-price{text-align:left}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ========== แท็บ + ปุ่มแก้ไข (ขวาสุด) ========== -->
+<div class="tabbar">
+  <div class="tabs">
+    <div class="tab on" data-tab="info" onclick="showTab('info')"><i data-lucide="car"></i> ข้อมูลรถ</div>
+    {% if can_view_finance %}
+    <div class="tab" data-tab="finance" onclick="showTab('finance')"><i data-lucide="wallet"></i> การเงิน</div>
+    {% endif %}
+    <div class="tab" data-tab="sales" onclick="showTab('sales')"><i data-lucide="handshake"></i> การขาย <span class="cnt">{{ sales|length }}</span></div>
+    <div class="tab" data-tab="history" onclick="showTab('history')"><i data-lucide="history"></i> ประวัติ</div>
+  </div>
+  <div class="tab-select-wrap">
+    <select id="tabSelect" onchange="showTab(this.value)">
+      <option value="info">ข้อมูลรถ</option>
+      {% if can_view_finance %}<option value="finance">การเงิน</option>{% endif %}
+      <option value="sales">การขาย ({{ sales|length }})</option>
+      <option value="history">ประวัติ</option>
+    </select>
+    <span class="chev"><i data-lucide="chevron-down"></i></span>
+  </div>
+  {% if can_edit_car %}<a class="btn edit-btn" href="{% url 'car_edit' car.code %}"><i data-lucide="pencil"></i> แก้ไข</a>{% endif %}
+</div>
+
+<!-- ========== แท็บ: ข้อมูลรถ ========== -->
+<div class="tabpane on" data-pane="info">
+<div class="grid" style="grid-template-columns:2fr 1fr;align-items:start">
+  <div class="grid" style="gap:18px">
+
+    <!-- รูปรถ (แกลเลอรี) -->
+    {% if car.photos.all %}
+    <div class="card">
+      <div class="gal-wrap" id="galWrap">
+        <div class="gal-hero" id="galHeroBox"><img id="galHero" src="{{ car.photos.first.image.url }}" alt="รูปรถ"></div>
+        {% if car.photos.all|length > 1 %}
+        <button type="button" class="gal-nav prev" onclick="galStep(-1)"><i data-lucide="chevron-left"></i></button>
+        <button type="button" class="gal-nav next" onclick="galStep(1)"><i data-lucide="chevron-right"></i></button>
+        {% endif %}
+      </div>
+      {% if car.photos.all|length > 1 %}
+      <div class="gal-thumbs">
+        {% for p in car.photos.all %}
+          <img class="gal-th{% if forloop.first %} on{% endif %}" src="{{ p.image.url }}" alt=""
+               data-idx="{{ forloop.counter0 }}" onclick="setGal({{ forloop.counter0 }})">
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- ดูรูปเต็มจอ -->
+    <div class="gal-lb" id="galLb">
+      <button type="button" class="gal-lb-btn gal-lb-close" onclick="closeLightbox()" aria-label="ปิด"><i data-lucide="x"></i></button>
+      {% if car.photos.all|length > 1 %}
+      <button type="button" class="gal-lb-btn gal-lb-nav prev" onclick="galStep(-1)"><i data-lucide="chevron-left"></i></button>
+      <button type="button" class="gal-lb-btn gal-lb-nav next" onclick="galStep(1)"><i data-lucide="chevron-right"></i></button>
+      {% endif %}
+      <img id="galLbImg" src="" alt="รูปรถ">
+      <div class="gal-lb-count" id="galLbCount"></div>
+    </div>
+    {% endif %}
+
+    <!-- ข้อมูลรถ -->
+    <div class="card">
+      <div class="dh-title">
+        <div>
+          <div class="dh-name">{{ car.brand }} {{ car.model }} <span class="yr">{{ car.year }}</span></div>
+          <div class="dh-name-sub">{{ car.plate|default:"ไม่มีทะเบียน" }}{% if car.color %} · {{ car.color }}{% endif %}</div>
+        </div>
+        <div class="dh-price">
+          <div class="lab">ราคาขาย</div>
+          <div class="val"><span class="cur">฿</span>{{ car.price_final|default:car.price_sell|floatformat:0|intcomma }}</div>
+        </div>
+      </div>
+      <div class="sec-head" style="margin-top:18px">รายละเอียดรถ</div>
+      <div class="spec">
+        <div class="row"><span class="k">สี</span><span class="v">{{ car.color|default:"—" }}</span></div>
+        <div class="row"><span class="k">เลขไมล์</span><span class="v">{% if car.km %}{{ car.km|intcomma }} กม.{% else %}—{% endif %}</span></div>
+        <div class="row"><span class="k">ค้างสเตป</span><span class="v">{{ car.days_in_stage }} วัน</span></div>
+        <div class="row"><span class="k">สถานะ</span>
+          <span class="v">{% if car.flag == "red" %}<span class="st-pill red">ค้าง</span>{% elif car.flag == "amber" %}<span class="st-pill amber">เฝ้าระวัง</span>{% else %}<span class="st-pill ok">ปกติ</span>{% endif %}</span></div>
+        <div class="row"><span class="k">T2L</span><span class="v">{% if car.t2l_done %}{{ car.t2l }} วัน{% else %}—{% endif %}</span></div>
+        <div class="row"><span class="k">ประเภท</span><span class="v">{{ car.get_category_display|default:"—" }}</span></div>
+        <div class="row"><span class="k">เลขตัวถัง (VIN)</span><span class="v">{{ car.vin|default:"—" }}</span></div>
+        <div class="row"><span class="k">แหล่งที่มา</span><span class="v">{{ car.get_source_display|default:"—" }}</span></div>
+        <div class="row"><span class="k">จุดจอด/โซน</span><span class="v">{{ car.parking_zone|default:"—" }}</span></div>
+        {% if car.variant %}<div class="row"><span class="k">รุ่นย่อย</span><span class="v">{{ car.variant }}</span></div>{% endif %}
+        {% if car.generation %}<div class="row"><span class="k">โฉมรถยนต์</span><span class="v">{{ car.generation }}</span></div>{% endif %}
+        {% if car.transmission %}<div class="row"><span class="k">ระบบเกียร์</span><span class="v">{{ car.get_transmission_display }}</span></div>{% endif %}
+        {% if car.drivetrain %}<div class="row"><span class="k">ระบบขับเคลื่อน</span><span class="v">{{ car.get_drivetrain_display }}</span></div>{% endif %}
+        {% if car.fuel_type %}<div class="row"><span class="k">เชื้อเพลิง</span><span class="v">{{ car.get_fuel_type_display }}</span></div>{% endif %}
+        {% if car.engine_size %}<div class="row"><span class="k">ขนาดเครื่องยนต์</span><span class="v">{{ car.engine_size }} cc</span></div>{% endif %}
+        {% if car.body_style %}<div class="row"><span class="k">ลักษณะตัวถัง</span><span class="v">{{ car.get_body_style_display }}</span></div>{% endif %}
+        {% if car.seat_type %}<div class="row"><span class="k">เบาะ</span><span class="v">{{ car.get_seat_type_display }}</span></div>{% endif %}
+        {% if car.weight %}<div class="row"><span class="k">น้ำหนักรถ</span><span class="v">{{ car.weight }}</span></div>{% endif %}
+        {% if car.engine_no %}<div class="row"><span class="k">เลขเครื่องยนต์</span><span class="v">{{ car.engine_no }}</span></div>{% endif %}
+        {% if car.engine_brand %}<div class="row"><span class="k">ยี่ห้อเครื่องยนต์</span><span class="v">{{ car.engine_brand }}</span></div>{% endif %}
+        {% if car.gas_tank_no %}<div class="row"><span class="k">เลขถังแก๊ส</span><span class="v">{{ car.gas_tank_no }}</span></div>{% endif %}
+        {% if car.registered_date %}<div class="row"><span class="k">วันที่จดทะเบียน</span><span class="v">{{ car.registered_date|date:"j M Y" }}</span></div>{% endif %}
+        {% if car.tax_due_date %}<div class="row"><span class="k">วันต่อภาษี</span><span class="v">{{ car.tax_due_date|date:"j M Y" }}</span></div>{% endif %}
+        {% if car.book_status %}<div class="row"><span class="k">สถานะเล่ม</span><span class="v">{{ car.get_book_status_display }}</span></div>{% endif %}
+      </div>
+
+      {% if can_view_finance and car.seller_name or can_view_finance and car.finance_company or can_view_finance and car.seller_phone %}
+      <div class="sec-head" style="margin-top:18px">ข้อมูลผู้ขาย / ไฟแนนซ์</div>
+      <div class="spec">
+        {% if car.seller_name %}<div class="row"><span class="k">ซื้อจาก</span><span class="v">{{ car.seller_name }}</span></div>{% endif %}
+        {% if car.seller_phone %}<div class="row"><span class="k">เบอร์ผู้ขาย</span><span class="v">{{ car.seller_phone }}</span></div>{% endif %}
+        {% if car.seller_id %}<div class="row"><span class="k">เลขบัตร/ทะเบียนพาณิชย์</span><span class="v">{{ car.seller_id }}</span></div>{% endif %}
+        {% if car.finance_company %}<div class="row"><span class="k">บริษัท/ไฟแนนซ์</span><span class="v">{{ car.finance_company }}</span></div>{% endif %}
+        {% if car.finance_period %}<div class="row"><span class="k">ระยะเวลา</span><span class="v">{{ car.finance_period }}</span></div>{% endif %}
+        {% if car.tax_per_year %}<div class="row"><span class="k">ภาษีรถยนต์/ปี</span><span class="v">{{ car.tax_per_year|floatformat:"-2"|intcomma }} ฿</span></div>{% endif %}
+      </div>
+      {% if car.seller_address %}<div style="margin-top:10px"><div class="mut" style="font-size:12px">ที่อยู่ผู้ขาย</div>{{ car.seller_address|linebreaksbr }}</div>{% endif %}
+      {% endif %}
+
+      {% if car.note %}<div style="margin-top:14px"><div class="mut" style="font-size:12px">หมายเหตุ</div>{{ car.note }}</div>{% endif %}
+
+      {% if settable_stages %}
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <div class="mut" style="font-size:12px;margin-bottom:8px">เปลี่ยนสเตจ (ไม่ต้องสแกน)</div>
+        <div class="stage-btns">
+          {% for k, n, i in settable_stages %}
+          <form method="post" action="{% url 'car_stage' car.code %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'car_detail' car.code %}">
+            <input type="hidden" name="stage" value="{{ k }}">
+            <button class="btn ghost" {% if car.stage == k %}disabled style="opacity:.5"{% endif %}><i data-lucide="{{ i }}"></i> {{ n }}</button>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid" style="gap:18px">
+
+    <!-- QR (เฉพาะผู้บริหาร/จัดซื้อ) -->
+    {% if can_view_finance %}
+    <div class="card" style="text-align:center">
+      <div class="sec-head" style="margin-top:0">QR Code</div>
+      <img src="{% url 'qr_png' car.code %}" alt="QR {{ car.code }}" width="200" height="200"
+           style="border:1px solid var(--line);border-radius:10px;padding:6px;background:var(--panel)">
+      <div class="mut" style="font-size:12px;margin-top:10px;word-break:break-all">{{ car.qr_url }}</div>
+      <a class="btn ghost" style="margin-top:12px;width:100%;justify-content:center"
+         href="{% url 'qr_png' car.code %}" target="_blank"><i data-lucide="printer"></i> เปิดรูป QR</a>
+    </div>
+    {% endif %}
+
+    <!-- อุปกรณ์ติดรถ + เอกสาร -->
+    <div class="card">
+      <div class="sec-head" style="margin-top:0">อุปกรณ์ติดรถ (เช็กลิสต์)</div>
+      <div class="equip-list">
+        <label class="echk"><input type="checkbox" disabled {% if car.equip_spare_key %}checked{% endif %}> กุญแจสำรอง</label>
+        <label class="echk"><input type="checkbox" disabled {% if car.equip_spare_tire %}checked{% endif %}> ยางอะไหล่</label>
+        <label class="echk"><input type="checkbox" disabled {% if car.equip_manual %}checked{% endif %}> คู่มือการใช้งาน</label>
+        <label class="echk"><input type="checkbox" disabled {% if car.equip_jack %}checked{% endif %}> แม่แรง</label>
+      </div>
+
+      <div class="sec-head">ออปชั่น/อุปกรณ์ในรถ <span class="mut" style="font-weight:500;font-size:12px">({{ car.equipment_count }}/{{ car.equipment_display|length }})</span></div>
+      <div class="opt-list">
+        {% for name, has in car.equipment_display %}
+        <div class="opt {% if has %}on{% else %}off{% endif %}">
+          <i data-lucide="{% if has %}check{% else %}x{% endif %}"></i> <span>{{ name }}</span>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="sec-head">เอกสารแนบ</div>
+      {% if car.doc_registration or car.doc_contract %}
+      <div class="doc-links">
+        {% if car.doc_registration %}<button type="button" class="doc-link" onclick="openDoc('{{ car.doc_registration.url }}','เล่มทะเบียน')"><i data-lucide="file-text"></i> เล่มทะเบียน</button>{% endif %}
+        {% if car.doc_contract %}<button type="button" class="doc-link" onclick="openDoc('{{ car.doc_contract.url }}','สัญญาซื้อขาย')"><i data-lucide="file-text"></i> สัญญาซื้อขาย</button>{% endif %}
+      </div>
+      {% else %}
+      <div class="mut" style="font-size:13px">ยังไม่มีเอกสารแนบ</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ========== แท็บ: การเงิน (เฉพาะผู้บริหาร/จัดซื้อ) ========== -->
+{% if can_view_finance %}
+<div class="tabpane" data-pane="finance">
+<div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
+
+  <!-- งบกำไรขาดทุนต่อคัน -->
+  <div class="card">
+    <div class="sec-head" style="margin-top:0">งบกำไรขาดทุน (P&L)</div>
+    <table class="pnl">
+      <tr><td>ราคาทุนรถ</td><td class="num">{{ car.cost_buy|floatformat:0|intcomma }}</td></tr>
+      <tr><td>ค่าใช้จ่ายแรกเข้า</td><td class="num">{{ car.intake_cost|floatformat:0|intcomma }}</td></tr>
+      <tr><td>ค่าทำ (ซ่อม/สี/อะไหล่)</td><td class="num">{{ car.cost_recon|floatformat:0|intcomma }}</td></tr>
+      <tr><td>รายจ่ายอื่น (ภาษี/พ.ร.บ./คอม)</td><td class="num">{{ car.ledger_expense|floatformat:0|intcomma }}</td></tr>
+      <tr class="sum"><td>ต้นทุนรวมทุกก้อน</td><td class="num">{{ car.cost_total|floatformat:0|intcomma }}</td></tr>
+      <tr><td>ราคาขาย{% if car.price_final %}จริง{% else %}ตั้ง{% endif %}</td>
+          <td class="num">{{ car.price_final|default:car.price_sell|floatformat:0|intcomma }}</td></tr>
+      <tr><td>รายรับอื่นจากการขาย</td><td class="num">{{ car.ledger_income|floatformat:0|intcomma }}</td></tr>
+      <tr class="profit"><td>กำไรสุทธิ</td>
+          <td class="num" style="color:{% if car.profit_net < 0 %}var(--red){% else %}var(--ok){% endif %}">
+            {{ car.profit_net|floatformat:0|intcomma }}</td></tr>
+      {% if car.debt_outstanding %}
+      <tr class="debt"><td>หนี้คงค้าง</td>
+          <td class="num" style="color:var(--red)">{{ car.debt_outstanding|floatformat:0|intcomma }}</td></tr>
+      {% endif %}
+    </table>
+  </div>
+
+  <div class="grid" style="gap:18px">
+    <!-- ค่าใช้จ่าย (ค่าทำ/recon) -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="sec-head" style="margin:0">ค่าทำ (ซ่อม/สี/อะไหล่) ({{ costs|length }})</div>
+        <a class="btn" style="padding:8px 14px" href="{% url 'cost_create' car.code %}"><i data-lucide="plus"></i> เพิ่ม</a>
+      </div>
+      <table>
+        <thead><tr><th>ประเภท</th><th>รายละเอียด</th><th>จำนวนเงิน</th><th>ผู้ขาย/อู่</th><th>อนุมัติ</th><th></th></tr></thead>
+        <tbody>
+          {% for cost in costs %}
+          <tr>
+            <td>{{ cost.get_type_display }}</td>
+            <td>{{ cost.detail|default:"—" }}</td>
+            <td>{{ cost.amount|floatformat:0|intcomma }}</td>
+            <td>{{ cost.vendor|default:"—" }}</td>
+            <td>{{ cost.approved_by|default:"—" }}</td>
+            <td style="white-space:nowrap">
+              <a class="act edit" href="{% url 'cost_edit' cost.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'cost_delete' cost.pk %}" style="display:inline"
+                    onsubmit="return confirm('ลบค่าใช้จ่ายนี้?')">
+                {% csrf_token %}
+                <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                        title="ลบ"><i data-lucide="trash-2"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="empty" style="padding:24px">ยังไม่มีค่าใช้จ่าย</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- บัญชี: รายรับ-รายจ่ายเพิ่มเติม -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="sec-head" style="margin:0">บัญชี รายรับ-รายจ่ายอื่น ๆ ({{ ledger|length }})</div>
+        <a class="btn" style="padding:8px 14px" href="{% url 'ledger_create' car.code %}"><i data-lucide="plus"></i> เพิ่ม</a>
+      </div>
+      <table>
+        <thead><tr><th>หมวด</th><th>รายละเอียด</th><th>รายจ่าย</th><th>รายรับ</th><th>เอกสาร</th><th></th></tr></thead>
+        <tbody>
+          {% for e in ledger %}
+          <tr>
+            <td>{{ e.get_category_display }}</td>
+            <td>{{ e.detail|default:"—" }}</td>
+            <td>{% if e.kind == "expense" %}{{ e.amount|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
+            <td>{% if e.kind == "income" %}{{ e.amount|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
+            <td>{% if e.receipt %}<button type="button" class="doc-link" style="padding:5px 9px"
+                  onclick="openDoc('{{ e.receipt.url }}','{{ e.get_category_display }}')"><i data-lucide="paperclip"></i></button>{% else %}—{% endif %}</td>
+            <td style="white-space:nowrap">
+              <a class="act edit" href="{% url 'ledger_edit' e.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'ledger_delete' e.pk %}" style="display:inline"
+                    onsubmit="return confirm('ลบรายการนี้?')">
+                {% csrf_token %}
+                <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                        title="ลบ"><i data-lucide="trash-2"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="empty" style="padding:24px">ยังไม่มีรายการ</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- บัญชีหนี้ -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="sec-head" style="margin:0">บัญชีหนี้ ({{ debts|length }})</div>
+        <a class="btn" style="padding:8px 14px" href="{% url 'debt_create' car.code %}"><i data-lucide="plus"></i> เพิ่ม</a>
+      </div>
+      <table>
+        <thead><tr><th>หัวข้อ</th><th>รวมทั้งสิ้น</th><th>ชำระแล้ว</th><th>ค้างชำระ</th><th></th></tr></thead>
+        <tbody>
+          {% for d in debts %}
+          <tr>
+            <td>{{ d.topic }}{% if d.note %}<div class="mut" style="font-size:12px">{{ d.note }}</div>{% endif %}</td>
+            <td>{{ d.total|floatformat:0|intcomma }}</td>
+            <td>{{ d.paid|floatformat:0|intcomma }}</td>
+            <td><b style="color:{% if d.outstanding > 0 %}var(--red){% else %}var(--ok){% endif %}">{{ d.outstanding|floatformat:0|intcomma }}</b></td>
+            <td style="white-space:nowrap">
+              <a class="act edit" href="{% url 'debt_edit' d.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+              <form method="post" action="{% url 'debt_delete' d.pk %}" style="display:inline"
+                    onsubmit="return confirm('ลบบัญชีหนี้นี้?')">
+                {% csrf_token %}
+                <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                        title="ลบ"><i data-lucide="trash-2"></i></button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="empty" style="padding:24px">ไม่มีหนี้คงค้าง</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- งานส่งซ่อมอู่นอก (sublet) -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <div class="sec-head" style="margin:0">งานส่งซ่อมอู่นอก ({{ sublets|length }})</div>
+        {% if can_manage_sublet %}
+        <a class="btn" style="padding:8px 14px" href="{% url 'sublet_create' %}?car={{ car.code }}"><i data-lucide="plus"></i> ส่งซ่อม</a>
+        {% endif %}
+      </div>
+      <table>
+        <thead><tr><th>ร้าน/อู่</th><th>ประเภท</th><th>สถานะ</th><th>กำหนดเสร็จ</th><th>ค่าซ่อม</th><th></th></tr></thead>
+        <tbody>
+          {% for j in sublets %}
+          <tr>
+            <td>{{ j.shop|default:"—" }}</td>
+            <td>{{ j.get_job_type_display }}</td>
+            <td><span class="sbadge {{ j.status_color }}">{{ j.status_name }}</span></td>
+            <td style="{% if j.overdue %}color:var(--red);font-weight:600{% endif %}">{% if j.due_date %}{{ j.due_date|date:"d/m/y" }}{% else %}—{% endif %}</td>
+            <td>{{ j.cost|floatformat:0|intcomma }}</td>
+            <td style="white-space:nowrap">
+              {% if can_manage_sublet %}<a class="act edit" href="{% url 'sublet_edit' j.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>{% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="empty" style="padding:24px">ยังไม่มีงานส่งซ่อม</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+{% endif %}
+
+<!-- ========== แท็บ: การขาย ========== -->
+<div class="tabpane" data-pane="sales">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <div class="sec-head" style="margin:0">การจอง / ขาย ({{ sales|length }})</div>
+      {% if can_manage_sales %}
+      <a class="btn" style="padding:8px 14px" href="{% url 'sale_create' car.code %}"><i data-lucide="plus"></i> เพิ่ม</a>
+      {% endif %}
+    </div>
+    {% for sale in sales %}
+    <div class="sale-row">
+      <div>
+        <span class="sbadge {{ sale.status_color }}">{{ sale.status_name }}</span>
+        <b style="margin-left:8px">{{ sale.customer_name }}</b>
+        {% if sale.customer_phone %}<span class="mut" style="font-size:13px">· {{ sale.customer_phone }}</span>{% endif %}
+        <div class="sale-meta">
+          {% if sale.salesperson %}เซลล์: {{ sale.salesperson.first_name|default:sale.salesperson.username }} · {% endif %}
+          {% if can_view_finance and sale.deposit %}มัดจำ {{ sale.deposit|floatformat:0|intcomma }} · {% endif %}
+          {% if sale.price_final %}ราคาขาย {{ sale.price_final|floatformat:0|intcomma }} · {% endif %}
+          {{ sale.created_at|date:"d/m/y H:i" }}
+          {% if sale.note %}<br>{{ sale.note }}{% endif %}
+        </div>
+      </div>
+      {% if can_manage_sales %}
+      <div style="white-space:nowrap">
+        <a class="act edit" href="{% url 'sale_edit' sale.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+        <form method="post" action="{% url 'sale_delete' sale.pk %}" style="display:inline"
+              onsubmit="return confirm('ลบรายการจอง/ขายนี้?')">
+          {% csrf_token %}
+          <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                  title="ลบ"><i data-lucide="trash-2"></i></button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty" style="padding:20px">ยังไม่มีการจอง/ขาย</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- ========== แท็บ: ประวัติ ========== -->
+<div class="tabpane" data-pane="history">
+  <div class="card">
+    <div class="sec-head" style="margin-top:0">ประวัติการสแกน / เปลี่ยนสเตจ</div>
+    {% for log in logs %}
+    <div style="border-bottom:1px solid var(--line);padding:10px 0;font-size:14px">
+      <i data-lucide="{{ log.stage_icon }}" class="stage-ic"></i> <b>{{ log.stage_name }}</b>
+      <span class="mut">· {{ log.worker_name|default:"—" }} · {{ log.created_at|date:"d/m/y H:i" }}</span>
+      {% if log.note %}<div class="mut">{{ log.note }}</div>{% endif %}
+    </div>
+    {% empty %}
+    <div class="mut">ยังไม่มีประวัติ</div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Popup เอกสาร -->
+<div id="docModal" class="doc-modal" hidden>
+  <div class="doc-modal-bg" onclick="closeDoc()"></div>
+  <div class="doc-modal-box">
+    <div class="doc-modal-head">
+      <b id="docModalTitle"></b>
+      <div style="display:flex;gap:8px">
+        <a id="docModalOpen" class="btn ghost sm" href="#" target="_blank"><i data-lucide="external-link"></i> เปิดแท็บใหม่</a>
+        <button type="button" class="btn ghost sm" onclick="closeDoc()"><i data-lucide="x"></i> ปิด</button>
+      </div>
+    </div>
+    <div id="docModalBody" class="doc-modal-body"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ===== แท็บ (in-page, ไม่โหลดหน้าใหม่ + จำสถานะใน hash) =====
+  function showTab(name){
+    document.querySelectorAll(".tabpane").forEach(function(p){
+      p.classList.toggle("on", p.dataset.pane === name);
+    });
+    document.querySelectorAll(".tab").forEach(function(t){
+      t.classList.toggle("on", t.dataset.tab === name);
+    });
+    var sel = document.getElementById("tabSelect"); if(sel) sel.value = name;
+    if(history.replaceState) history.replaceState(null, "", "#" + name);
+    if(window.lucide) lucide.createIcons();
+  }
+  (function(){
+    var h = (location.hash || "").replace("#", "");
+    if(h && document.querySelector('.tab[data-tab="' + h + '"]')) showTab(h);
+  })();
+
+  // ===== แกลเลอรีรูป: เลื่อน/ปัด + ดูเต็มจอ =====
+  var GAL = [{% for p in car.photos.all %}"{{ p.image.url|escapejs }}"{% if not forloop.last %},{% endif %}{% endfor %}];
+  var galIdx = 0;
+
+  function fadeImg(img){
+    if(!img) return;
+    img.classList.remove("gal-fade"); void img.offsetWidth; img.classList.add("gal-fade");
+  }
+  function setGal(i){
+    if(!GAL.length) return;
+    galIdx = (i + GAL.length) % GAL.length;
+    var hero = document.getElementById("galHero");   if(hero){ hero.src = GAL[galIdx]; fadeImg(hero); }
+    var lb   = document.getElementById("galLbImg");  if(lb){   lb.src = GAL[galIdx];   fadeImg(lb); }
+    var cnt  = document.getElementById("galLbCount"); if(cnt) cnt.textContent = (galIdx + 1) + " / " + GAL.length;
+    document.querySelectorAll(".gal-th").forEach(function(t){ t.classList.toggle("on", +t.dataset.idx === galIdx); });
+  }
+  function galStep(dir){ setGal(galIdx + dir); }
+
+  function openLightbox(){
+    if(!GAL.length) return;
+    setGal(galIdx);
+    document.getElementById("galLb").classList.add("open");
+    document.body.style.overflow = "hidden";
+    if(window.lucide) lucide.createIcons();
+  }
+  function closeLightbox(){
+    document.getElementById("galLb").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  // ปัดนิ้ว: ขวา/ซ้าย = เปลี่ยนรูป
+  var galSwipedAt = 0;
+  function galSwipe(el){
+    var sx = 0, sy = 0;
+    el.addEventListener("touchstart", function(e){ var t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; }, {passive:true});
+    el.addEventListener("touchend", function(e){
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      if(Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)){ galStep(dx < 0 ? 1 : -1); galSwipedAt = Date.now(); }
+    }, {passive:true});
+  }
+
+  (function(){
+    var box = document.getElementById("galHeroBox");
+    if(box){
+      // คลิก/แตะ = เปิดเต็มจอ (ข้ามถ้าเพิ่งปัดเปลี่ยนรูป)
+      box.addEventListener("click", function(){ if(Date.now() - galSwipedAt > 400) openLightbox(); });
+      galSwipe(box);
+    }
+    var lb = document.getElementById("galLb");
+    if(lb){
+      galSwipe(lb);
+      lb.addEventListener("click", function(e){ if(e.target === lb) closeLightbox(); });  // แตะพื้นหลังปิด
+    }
+    document.addEventListener("keydown", function(e){
+      if(!lb || !lb.classList.contains("open")) return;
+      if(e.key === "Escape") closeLightbox();
+      else if(e.key === "ArrowLeft") galStep(-1);
+      else if(e.key === "ArrowRight") galStep(1);
+    });
+  })();
+
+  function openDoc(url, title){
+    document.getElementById("docModalTitle").textContent = title;
+    var body = document.getElementById("docModalBody");
+    var isImg = /\.(jpe?g|png|gif|webp|bmp|svg)(\?|$)/i.test(url);
+    if(isImg){
+      var img = document.createElement("img");
+      img.src = url; img.alt = title;
+      body.innerHTML = ""; body.appendChild(img);
+    }else{
+      var f = document.createElement("iframe");
+      f.src = url; f.title = title;
+      body.innerHTML = ""; body.appendChild(f);
+    }
+    document.getElementById("docModalOpen").href = url;
+    document.getElementById("docModal").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+  function closeDoc(){
+    document.getElementById("docModal").hidden = true;
+    document.getElementById("docModalBody").innerHTML = "";
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape") closeDoc();
+  });
+</script>
+{% endblock %}

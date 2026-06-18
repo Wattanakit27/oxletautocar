@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}บอร์ดตามสเตป · Oxlet Auto{% endblock %}
+{% block pagetitle %}บอร์ดตามสเตป{% endblock %}
+
+{% block head_extra %}
+<style>
+  .kan-top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .kan-top .kt-sub{color:var(--mut);font-size:13px}
+  .kan-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:6px;background:var(--soft);
+    border:none;border-radius:10px;padding:8px 13px;font-family:inherit;font-weight:600;font-size:13px;
+    color:var(--ink-2);cursor:pointer}
+  .kan-toggle:hover{background:var(--soft-2)}
+  .kan-toggle svg{width:15px;height:15px}
+
+  .kan-wrap{display:flex;gap:14px;overflow-x:auto;padding-bottom:10px;align-items:flex-start}
+  .kan-col{flex:0 0 270px;width:270px;background:var(--soft);border-radius:16px;padding:10px;
+    display:flex;flex-direction:column}
+  .kan-head{display:flex;align-items:center;gap:9px;cursor:pointer;user-select:none;padding:5px 6px 9px}
+  .kan-head .kh-ic{width:30px;height:30px;border-radius:9px;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .kan-head .kh-ic svg{width:16px;height:16px}
+  .kan-head .kh-name{font-weight:600;font-size:14px;flex:1;min-width:0}
+  .kan-head .kh-n{background:var(--panel);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;color:var(--ink-2)}
+  .kan-head .kh-chev{color:var(--mut);transition:transform .15s;flex-shrink:0}
+  .kan-head .kh-chev svg{width:16px;height:16px}
+  .kan-col.collapsed .kh-chev{transform:rotate(-90deg)}
+
+  .kan-body{display:flex;flex-direction:column;gap:9px}
+  .kan-col.collapsed .kan-body{display:none}
+
+  .kan-card{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:12px;padding:9px 10px;
+    box-shadow:0 1px 2px var(--shadow),0 6px 16px var(--shadow-lg);transition:transform .1s,box-shadow .1s}
+  .kan-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px var(--shadow),0 14px 30px var(--shadow-lg)}
+  .kan-card .kc-thumb{width:48px;height:38px;border-radius:8px;flex-shrink:0;overflow:hidden;background:var(--panel);
+    display:flex;align-items:center;justify-content:center}
+  .kan-card .kc-thumb img{width:100%;height:100%;object-fit:contain}
+  .kan-card .kc-thumb svg{width:18px;height:18px;color:var(--mut)}
+  .kan-card .kc-info{min-width:0;flex:1}
+  .kan-card .kc-code{font-weight:700;font-size:13px;color:var(--blue)}
+  .kan-card .kc-name{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kan-card .kc-plate{font-size:11.5px;color:var(--mut)}
+  .kan-card .kc-days{flex-shrink:0;align-self:flex-start;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px}
+  .kan-card .kc-days.ok{background:var(--ok-soft);color:var(--ok)}
+  .kan-card .kc-days.amber{background:var(--amber-soft);color:var(--amber)}
+  .kan-card .kc-days.red{background:var(--red-soft);color:var(--red)}
+  .kan-empty{color:var(--mut);font-size:12.5px;padding:6px;text-align:center}
+
+  /* มือถือ: สแต็กแนวตั้งเต็มจอ พับเก็บได้ */
+  @media(max-width:860px){
+    .kan-wrap{flex-direction:column;overflow:visible;gap:10px}
+    .kan-col{flex:none;width:auto}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="kan-top">
+  <span class="kt-sub">รถทั้งหมด {{ total }} คัน · แตะหัวสเตปเพื่อย่อ/ขยาย</span>
+  <button type="button" class="kan-toggle" id="kanToggle" onclick="toggleAllCols()">
+    <i data-lucide="chevrons-down-up"></i><span>ย่อทั้งหมด</span>
+  </button>
+</div>
+
+<div class="kan-wrap" id="kanWrap">
+  {% for col in columns %}
+  <div class="kan-col {% if not col.cars %}collapsed{% endif %}">
+    <div class="kan-head" onclick="toggleCol(this)">
+      <span class="kh-ic"><i data-lucide="{{ col.icon }}"></i></span>
+      <span class="kh-name">{{ col.name }}</span>
+      <span class="kh-n">{{ col.cars|length }}</span>
+      <span class="kh-chev"><i data-lucide="chevron-down"></i></span>
+    </div>
+    <div class="kan-body">
+      {% for c in col.cars %}
+      <a href="{% url 'scan' c.code %}" class="kan-card">
+        <span class="kc-thumb">
+          {% if c.cover %}<img src="{{ c.cover.url }}" alt="">{% else %}<i data-lucide="car"></i>{% endif %}
+        </span>
+        <span class="kc-info">
+          <span class="kc-code">{{ c.code }}</span>
+          <div class="kc-name">{{ c.brand }} {{ c.model }}</div>
+          <div class="kc-plate">{{ c.plate|default:"ไม่มีทะเบียน" }}</div>
+        </span>
+        <span class="kc-days {{ c.flag }}">{{ c.days_in_stage }} ว</span>
+      </a>
+      {% empty %}
+      <div class="kan-empty">— ว่าง —</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function toggleCol(head){ head.closest('.kan-col').classList.toggle('collapsed'); }
+  function toggleAllCols(){
+    var cols = Array.prototype.slice.call(document.querySelectorAll('.kan-col'));
+    var anyOpen = cols.some(function(c){ return !c.classList.contains('collapsed'); });
+    cols.forEach(function(c){ c.classList.toggle('collapsed', anyOpen); });
+    var btn = document.getElementById('kanToggle');
+    btn.querySelector('span').textContent = anyOpen ? 'ขยายทั้งหมด' : 'ย่อทั้งหมด';
+    btn.querySelector('[data-lucide]').setAttribute('data-lucide', anyOpen ? 'chevrons-up-down' : 'chevrons-down-up');
+    if(window.lucide) lucide.createIcons();
+  }
+</script>
+{% endblock %}

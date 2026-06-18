@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Dashboard · Oxlet Auto{% endblock %}
+{% block pagetitle %}Oxlet Auto · Dashboard{% endblock %}
+{% block head_extra %}
+<style>
+  /* ===== แถบสรุประบบ ===== */
+  .ov-strip{display:flex;align-items:center;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+  .ov-item{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--ink-2);font-weight:500}
+  .ov-item b{color:var(--ink);font-weight:700;font-size:16px}
+  .ov-item svg{width:17px;height:17px;color:var(--mut)}
+  .ov-dot{width:4px;height:4px;border-radius:50%;background:var(--mut);opacity:.5}
+
+  /* ===== KPI การเงิน (ผู้บริหาร) ===== */
+  .fin-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+  .fk{display:flex;align-items:flex-start;gap:12px;background:var(--panel);border-radius:16px;padding:16px;
+      box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+  .fk-ic{width:42px;height:42px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .fk-ic svg{width:21px;height:21px}
+  .fk-ic .fk-baht{font-size:21px;font-weight:700;line-height:1}
+  .fk-ic.blue{background:var(--blue-soft);color:var(--blue)}
+  .fk-ic.violet{background:#ede9fe;color:#7c5cf0}
+  .fk-ic.green{background:var(--ok-soft);color:var(--ok)}
+  .fk-ic.teal{background:#d6f3ee;color:#11998e}
+  .fk-ic.red{background:var(--red-soft);color:var(--red)}
+  html[data-theme="dark"] .fk-ic.violet{background:rgba(124,92,240,.18)}
+  html[data-theme="dark"] .fk-ic.teal{background:rgba(17,153,142,.18)}
+  .fk-body{min-width:0;flex:1}
+  .fk-lab{font-size:12.5px;color:var(--mut);font-weight:500}
+  .fk-val{font-size:22px;font-weight:700;margin-top:3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fk-val.neg{color:var(--red)}
+  .fk-val .fk-unit{font-size:14px;font-weight:500;color:var(--mut)}
+  .fk-sub{font-size:11.5px;color:var(--mut);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:1200px){.fin-kpis{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:760px){.fin-kpis{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:430px){.fin-kpis{grid-template-columns:1fr}}
+
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+  .donut-card{display:flex;gap:20px;align-items:center}
+  .donut-wrap{position:relative;flex-shrink:0;width:180px;height:180px}
+  .donut-wrap svg{transform:rotate(-90deg)}
+  .donut-seg{transition:stroke-width .15s}
+  .donut-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .donut-mid .n{font-size:34px;font-weight:600;line-height:1}
+  .donut-mid .t{font-size:12px;color:var(--mut);margin-top:2px}
+  .legend{flex:1;display:flex;flex-direction:column;gap:7px;min-width:0}
+  .lg-row{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:500}
+  .lg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+  .lg-row .lg-n{margin-left:auto;color:var(--mut);font-weight:600;white-space:nowrap}
+  .donut-empty{flex:1;color:var(--mut);text-align:center;padding:30px 0}
+  @media(max-width:980px){.charts{grid-template-columns:1fr}}
+  /* มือถือ: โดนัทขนาดเดิม (ซ้าย) + legend อยู่แถวเดียวกันชิดข้างๆ ไม่ยืดไปติดขอบ */
+  @media(max-width:560px){
+    .donut-card{justify-content:flex-start;gap:18px}
+    .legend{flex:0 1 auto}
+  }
+
+  /* ===== รถต้องรีบจัดการ ===== */
+  .urgent{margin-bottom:18px}
+  .urgent-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .urgent-head .uh-ic{width:34px;height:34px;border-radius:10px;background:var(--red-soft);color:var(--red);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .urgent-head .uh-ic svg{width:19px;height:19px}
+  .urgent-head .uh-t{font-size:16px;font-weight:600}
+  .urgent-head .uh-badge{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:600;
+    border-radius:999px;padding:4px 11px;white-space:nowrap;cursor:pointer;border:1.5px solid transparent;
+    font-family:inherit;transition:.12s}
+  .urgent-head .uh-badge svg{width:13px;height:13px}
+  .urgent-head .uh-badge.red{background:var(--red-soft);color:var(--red)}
+  .urgent-head .uh-badge.amber{background:var(--amber-soft);color:var(--amber)}
+  .urgent-head .uh-badge:hover{filter:brightness(.97)}
+  .urgent-head .uh-badge.red.on{background:var(--red);color:#fff}
+  .urgent-head .uh-badge.amber.on{background:var(--amber);color:#fff}
+  .ug-none{display:none;background:var(--panel);border-radius:14px;padding:16px 18px;color:var(--mut);font-weight:500;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+  .urgent-head .uh-all{margin-left:auto;font-size:13px;font-weight:600;color:var(--blue)}
+  @media(max-width:560px){
+    .urgent-head{flex-wrap:wrap;gap:8px}
+    .urgent-head .uh-all{margin-left:0;flex-basis:100%}
+  }
+  .ug-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+  .ug{display:flex;align-items:center;gap:13px;background:var(--panel);border:none;
+    border-left:4px solid var(--amber);border-radius:14px;padding:12px 14px;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg);transition:box-shadow .12s,transform .12s}
+  .ug.red{border-left-color:var(--red)}
+  .ug:hover{box-shadow:0 6px 16px var(--shadow),0 18px 40px var(--shadow-lg);transform:translateY(-1px)}
+  .ug-img{width:64px;height:48px;border-radius:9px;flex-shrink:0;overflow:hidden;background:var(--panel);
+    display:flex;align-items:center;justify-content:center}
+  .ug-img img{width:100%;height:100%;object-fit:cover}
+  .ug-img svg{width:22px;height:22px;color:var(--mut)}
+  .ug-info{min-width:0;flex:1}
+  .ug-name{font-weight:600;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ug-sub{display:flex;align-items:center;gap:7px;margin-top:4px;flex-wrap:wrap}
+  .ug-code{font-size:11.5px;font-weight:600;color:var(--blue)}
+  .ug-stage{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);font-weight:500}
+  .ug-stage .stage-ic{width:13px;height:13px}
+  .ug-days{flex-shrink:0;display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;
+    font-weight:600;font-size:12.5px;white-space:nowrap}
+  .ug-days svg{width:13px;height:13px}
+  .ug-days.amber{background:var(--amber-soft);color:var(--amber)}
+  .ug-days.red{background:var(--red-soft);color:var(--red)}
+  .urgent-empty{display:flex;align-items:center;gap:12px;background:var(--panel);border:none;
+    border-radius:14px;padding:16px 18px;color:var(--mut);font-weight:500;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+  .urgent-empty .ue-ic{width:38px;height:38px;border-radius:50%;background:var(--ok-soft);color:var(--ok);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .urgent-empty .ue-ic svg{width:20px;height:20px}
+  @media(max-width:860px){.ug-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+{% block content %}
+
+<!-- แถบสรุประบบ -->
+<div class="ov-strip">
+  <div class="ov-item"><i data-lucide="car"></i> รถในระบบ <b>{{ total }}</b> คัน</div>
+  <span class="ov-dot"></span>
+  <div class="ov-item"><i data-lucide="map-pin"></i> <b>{{ branch_count }}</b> สาขา</div>
+</div>
+
+{% if fin %}
+<!-- KPI การเงิน (เฉพาะผู้บริหาร) -->
+<div class="fin-kpis">
+  <div class="fk">
+    <div class="fk-ic blue"><i data-lucide="banknote"></i></div>
+    <div class="fk-body">
+      <div class="fk-lab">เงินจมในสต็อก</div>
+      <div class="fk-val">฿{{ fin.stock_capital|floatformat:0|intcomma }}</div>
+      <div class="fk-sub">ทุนรวมรถที่ยังไม่ขาย</div>
+    </div>
+  </div>
+  <div class="fk">
+    <div class="fk-ic violet"><i data-lucide="trending-up"></i></div>
+    <div class="fk-body">
+      <div class="fk-lab">กำไรคาด (ทั้งสต็อก)</div>
+      <div class="fk-val {% if fin.proj_profit < 0 %}neg{% endif %}">฿{{ fin.proj_profit|floatformat:0|intcomma }}</div>
+      <div class="fk-sub">ประมาณการจากราคาตั้งขาย</div>
+    </div>
+  </div>
+  <div class="fk">
+    <div class="fk-ic green"><i data-lucide="badge-check"></i></div>
+    <div class="fk-body">
+      <div class="fk-lab">ขายเดือนนี้ ({{ fin.month_label }})</div>
+      <div class="fk-val">{{ fin.sold_month_count }} <span class="fk-unit">คัน</span></div>
+      <div class="fk-sub">มูลค่า ฿{{ fin.sold_month_value|floatformat:0|intcomma }}</div>
+    </div>
+  </div>
+  <div class="fk">
+    <div class="fk-ic teal"><span class="fk-baht">฿</span></div>
+    <div class="fk-body">
+      <div class="fk-lab">กำไรจริงเดือนนี้ ({{ fin.month_label }})</div>
+      <div class="fk-val {% if fin.month_profit < 0 %}neg{% endif %}">฿{{ fin.month_profit|floatformat:0|intcomma }}</div>
+      <div class="fk-sub">จากรถที่ขายในเดือนนี้</div>
+    </div>
+  </div>
+  <div class="fk">
+    <div class="fk-ic red"><i data-lucide="alert-circle"></i></div>
+    <div class="fk-body">
+      <div class="fk-lab">หนี้คงค้างรวม</div>
+      <div class="fk-val {% if fin.debt_out > 0 %}neg{% endif %}">฿{{ fin.debt_out|floatformat:0|intcomma }}</div>
+      <div class="fk-sub"><a href="{% url 'accounting' %}" style="color:var(--blue);font-weight:600">ดูภาพรวมการเงิน →</a></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- กราฟโดนัท -->
+<div class="charts">
+
+  <!-- โดนัท 1: ตามประเภทรถ -->
+  <div class="card donut-card">
+    <div class="donut-wrap">
+      <svg viewBox="0 0 180 180" width="180" height="180">
+        <circle cx="90" cy="90" r="70" fill="none" stroke="var(--soft-2)" stroke-width="22"/>
+        {% for s in donut_category.segments %}
+        <circle class="donut-seg" cx="90" cy="90" r="70" fill="none" stroke="{{ s.color }}" stroke-width="22"
+                stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}" stroke-linecap="butt">
+          <title>{{ s.label }}: {{ s.count }} ({{ s.pct }}%)</title>
+        </circle>
+        {% endfor %}
+      </svg>
+      <div class="donut-mid"><div class="n">{{ donut_category.total }}</div><div class="t">รถในระบบ</div></div>
+    </div>
+    {% if donut_category.segments %}
+    <div class="legend">
+      <div class="lab" style="font-weight:600;color:var(--mut);font-size:13px;margin-bottom:3px">รถตามประเภท</div>
+      {% for s in donut_category.segments %}
+      <div class="lg-row"><span class="lg-dot" style="background:{{ s.color }}"></span>{{ s.label }}<span class="lg-n">{{ s.count }} · {{ s.pct }}%</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="donut-empty">ยังไม่มีรถในระบบ</div>{% endif %}
+  </div>
+
+  <!-- โดนัท 2: ตามสเตป -->
+  <div class="card donut-card">
+    <div class="donut-wrap">
+      <svg viewBox="0 0 180 180" width="180" height="180">
+        <circle cx="90" cy="90" r="70" fill="none" stroke="var(--soft-2)" stroke-width="22"/>
+        {% for s in donut_stage.segments %}
+        <circle class="donut-seg" cx="90" cy="90" r="70" fill="none" stroke="{{ s.color }}" stroke-width="22"
+                stroke-dasharray="{{ s.dash }}" stroke-dashoffset="{{ s.offset }}" stroke-linecap="butt">
+          <title>{{ s.label }}: {{ s.count }} ({{ s.pct }}%)</title>
+        </circle>
+        {% endfor %}
+      </svg>
+      <div class="donut-mid"><div class="n">{{ donut_stage.total }}</div><div class="t">รถในระบบ</div></div>
+    </div>
+    {% if donut_stage.segments %}
+    <div class="legend">
+      <div class="lab" style="font-weight:600;color:var(--mut);font-size:13px;margin-bottom:3px">รถตามสเตป</div>
+      {% for s in donut_stage.segments %}
+      <div class="lg-row"><span class="lg-dot" style="background:{{ s.color }}"></span>{{ s.label }}<span class="lg-n">{{ s.count }} · {{ s.pct }}%</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="donut-empty">ยังไม่มีรถในระบบ</div>{% endif %}
+  </div>
+
+</div>
+
+<!-- รถต้องรีบจัดการ -->
+<div class="urgent">
+  <div class="urgent-head">
+    <div class="uh-ic"><i data-lucide="alert-triangle"></i></div>
+    <span class="uh-t">รถต้องรีบจัดการ</span>
+    <button type="button" class="uh-badge red" data-f="red" onclick="filterUrgent('red')" title="กดเพื่อดูเฉพาะรถที่เกินกำหนด"><i data-lucide="alert-circle"></i> เกินกำหนด {{ flags.red }}</button>
+    <button type="button" class="uh-badge amber" data-f="amber" onclick="filterUrgent('amber')" title="กดเพื่อดูเฉพาะรถที่ใกล้กำหนด"><i data-lucide="clock"></i> ใกล้กำหนด {{ flags.amber }}</button>
+    {% if urgent %}<a class="uh-all" href="{% url 'car_list' %}?sort=stuck">ดูรถทั้งหมด →</a>{% endif %}
+  </div>
+  {% if urgent %}
+  <div class="ug-grid">
+    {% for c in urgent %}
+    <a class="ug {{ c.flag }}" href="{% url 'car_detail' c.code %}">
+      <div class="ug-img">
+        {% if c.cover %}<img src="{{ c.cover.url }}" alt="">{% else %}<i data-lucide="car"></i>{% endif %}
+      </div>
+      <div class="ug-info">
+        <div class="ug-name">{{ c.brand }} {{ c.model }} <span class="mut" style="font-weight:500">{{ c.year }}</span></div>
+        <div class="ug-sub">
+          <span class="ug-code">{{ c.code }}</span>
+          <span class="ug-stage"><i data-lucide="{{ c.stage_icon }}" class="stage-ic"></i> {{ c.stage_name }}</span>
+        </div>
+      </div>
+      <span class="ug-days {{ c.flag }}"><i data-lucide="clock"></i> {{ c.days_in_stage }} วัน</span>
+    </a>
+    {% endfor %}
+  </div>
+  <div class="ug-none" id="ugNone">ไม่มีรถในสถานะนี้</div>
+  {% else %}
+  <div class="urgent-empty">
+    <div class="ue-ic"><i data-lucide="check"></i></div>
+    ไม่มีรถค้างเกินเกณฑ์ — ทุกคันอยู่ในเวลาที่กำหนด 👍
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // กรองรายการ "รถต้องรีบจัดการ" ตามสถานะ (เกินกำหนด/ใกล้กำหนด) — กดป้ายซ้ำเพื่อยกเลิกตัวกรอง
+  var urgFilter = 'all';
+  function filterUrgent(f){
+    urgFilter = (urgFilter === f) ? 'all' : f;
+    document.querySelectorAll('.urgent-head .uh-badge').forEach(function(b){
+      b.classList.toggle('on', b.dataset.f === urgFilter);
+    });
+    var any = false;
+    document.querySelectorAll('.ug-grid .ug').forEach(function(el){
+      var show = (urgFilter === 'all') || el.classList.contains(urgFilter);
+      el.style.display = show ? '' : 'none';
+      if(show) any = true;
+    });
+    var none = document.getElementById('ugNone');
+    if(none) none.style.display = any ? 'none' : 'block';
+  }
+</script>
+{% endblock %}

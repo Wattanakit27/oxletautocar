@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไข{% else %}เพิ่ม{% endif %}สาขา{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขสาขา{% else %}เพิ่มสาขา{% endif %}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  <div class="grid2">
+    <div>
+      <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+      {{ form.code }}
+      {% if form.code.help_text %}<div class="mut" style="font-size:12px;margin-top:4px">{{ form.code.help_text }}</div>{% endif %}
+      {% if form.code.errors %}<div class="fld-err">{{ form.code.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+      {{ form.name }}{% if form.name.errors %}<div class="fld-err">{{ form.name.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label class="echk" style="display:flex;align-items:center;gap:9px;font-weight:500;color:var(--ink-2)">
+        {{ form.active }} {{ form.active.label }}
+      </label>
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'branch_list' %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไขงานส่งซ่อม{% else %}ส่งซ่อมใหม่{% endif %}{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขงานส่งซ่อม{% else %}ส่งซ่อมใหม่{% endif %}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  <div class="grid2">
+    <div>
+      <label for="{{ form.car.id_for_label }}">{{ form.car.label }}</label>
+      {{ form.car }}{% if form.car.errors %}<div class="fld-err">{{ form.car.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.shop.id_for_label }}">{{ form.shop.label }}</label>
+      {{ form.shop }}{% if form.shop.errors %}<div class="fld-err">{{ form.shop.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.job_type.id_for_label }}">{{ form.job_type.label }}</label>
+      {{ form.job_type }}{% if form.job_type.errors %}<div class="fld-err">{{ form.job_type.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+      {{ form.status }}{% if form.status.errors %}<div class="fld-err">{{ form.status.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.detail.id_for_label }}">{{ form.detail.label }}</label>
+      {{ form.detail }}{% if form.detail.errors %}<div class="fld-err">{{ form.detail.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.sent_date.id_for_label }}">{{ form.sent_date.label }}</label>
+      {{ form.sent_date }}{% if form.sent_date.errors %}<div class="fld-err">{{ form.sent_date.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.due_date.id_for_label }}">{{ form.due_date.label }}</label>
+      {{ form.due_date }}{% if form.due_date.errors %}<div class="fld-err">{{ form.due_date.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.returned_date.id_for_label }}">{{ form.returned_date.label }}</label>
+      {{ form.returned_date }}{% if form.returned_date.errors %}<div class="fld-err">{{ form.returned_date.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.cost.id_for_label }}">{{ form.cost.label }}</label>
+      {{ form.cost }}{% if form.cost.errors %}<div class="fld-err">{{ form.cost.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+      {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="mut" style="font-size:12px;margin-top:10px">
+    <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px"></i>
+    เมื่อสถานะ = "รับกลับแล้ว" และมีค่าซ่อม ระบบจะบันทึกเป็นค่าใช้จ่าย (อู่นอก) ของรถให้อัตโนมัติ
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'sublet_list' %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

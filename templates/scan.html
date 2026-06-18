@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block title %}สแกน {{ car.code }} · Oxlet Auto{% endblock %}
+{% block pagetitle %}เปิดงาน · {{ car.code }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  .scan-wrap{max-width:560px;margin:0 auto}
+
+  /* ===== หัวรถ ===== */
+  .scar{display:flex;gap:14px;align-items:center;padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .scar-img{width:128px;height:96px;border-radius:12px;flex-shrink:0;overflow:hidden;background:var(--panel);
+            display:flex;align-items:center;justify-content:center}
+  .scar-img img{width:100%;height:100%;object-fit:contain}
+  .scar-img svg{width:34px;height:34px;color:var(--mut)}
+  .scar-info{min-width:0;flex:1}
+  .scar-code{font-size:22px;font-weight:600;line-height:1}
+  .scar-name{color:var(--mut);font-weight:500;margin-top:4px;font-size:13.5px}
+  .scar-cur{margin-top:8px}
+
+  /* ===== ป้ายบันทึกสำเร็จ ===== */
+  .done-banner{display:flex;align-items:center;gap:9px;background:var(--ok-soft);color:var(--ok);
+               border-radius:12px;padding:13px 15px;font-weight:600;margin-bottom:16px}
+  .done-banner svg{width:19px;height:19px}
+
+  /* ===== ตัวเลือกสเตป ===== */
+  .sec-h{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 9px;display:flex;align-items:center;gap:7px}
+  .sec-h .step-no{width:20px;height:20px;border-radius:50%;background:var(--blue);color:#fff;font-size:12px;
+                  display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .stage-sel-wrap{position:relative;display:block}
+  .stage-sel-wrap select{appearance:none;-webkit-appearance:none;width:100%;background:var(--field);
+        border:1.5px solid var(--line);border-radius:12px;padding:14px 44px 14px 16px;font-weight:600;
+        font-size:15px;color:var(--ink);font-family:inherit;cursor:pointer;outline:none}
+  .stage-sel-wrap select:focus{border-color:var(--blue);background:var(--panel)}
+  .stage-sel-wrap select.chosen{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
+  .stage-sel-wrap .chev{position:absolute;right:16px;top:50%;transform:translateY(-50%);pointer-events:none;
+        color:var(--mut);display:flex}
+  .stage-sel-wrap .chev svg{width:18px;height:18px}
+
+  /* ===== โน้ต + สื่อ ===== */
+  .scard{margin-top:20px}
+  .scard textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;
+                  background:var(--field);font-size:14.5px;color:var(--ink);font-family:inherit;resize:vertical;min-height:84px}
+  .scard textarea:focus{border-color:var(--blue);background:var(--panel);outline:none}
+
+  .media-drop{display:flex;flex-direction:column;align-items:center;gap:6px;border:1.5px dashed #cfc4fb;
+              border-radius:12px;padding:20px;background:var(--soft);color:var(--blue);cursor:pointer;
+              font-weight:600;font-size:14px;text-align:center}
+  .media-drop svg{width:26px;height:26px}
+  .media-drop small{color:var(--mut);font-weight:500}
+  .media-prev{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:9px;margin-top:11px}
+  .media-prev:empty{margin-top:0}
+  .mp-item{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:#000;border:1px solid var(--line)}
+  .mp-item img,.mp-item video{width:100%;height:100%;object-fit:cover}
+  .mp-item .vid-tag{position:absolute;left:5px;bottom:5px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;
+                    padding:2px 6px;font-size:10px;font-weight:600;display:flex;align-items:center;gap:3px}
+  .mp-item .vid-tag svg{width:11px;height:11px}
+
+  /* ===== ปุ่มบันทึก/ยกเลิก ===== */
+  .save-bar{margin-top:22px;display:flex;gap:10px}
+  .save-btn{flex:2;display:flex;align-items:center;justify-content:center;gap:9px;background:var(--blue);
+            color:#fff;border:none;border-radius:13px;padding:15px;font-weight:600;font-size:16px;cursor:pointer;
+            box-shadow:0 8px 20px rgba(108,76,241,.3);transition:opacity .12s}
+  .save-btn:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+  .save-btn svg{width:20px;height:20px}
+  .cancel-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+              background:var(--soft);color:var(--ink-2);border:1px solid var(--line);border-radius:13px;padding:14px;
+              font-weight:600;font-size:15px;cursor:pointer;font-family:inherit;transition:background .12s}
+  .cancel-btn:hover{background:var(--soft-2)}
+  .cancel-btn svg{width:18px;height:18px}
+
+  /* ===== popup ยืนยันยกเลิก ===== */
+  .cm-modal{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;
+            padding:22px;background:rgba(20,20,40,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  .cm-modal.open{display:flex}
+  .cm-box{background:var(--panel);border-radius:20px;width:100%;max-width:380px;padding:26px 24px 22px;
+          text-align:center;box-shadow:0 24px 60px rgba(20,20,50,.3);animation:cmPop .2s cubic-bezier(.2,.9,.3,1.2)}
+  .cm-ic{width:58px;height:58px;border-radius:50%;margin:0 auto 15px;display:flex;align-items:center;
+         justify-content:center;background:var(--amber-soft);color:var(--amber)}
+  .cm-ic svg{width:30px;height:30px}
+  .cm-box h3{margin:0 0 8px;font-size:18px;font-weight:600}
+  .cm-box p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
+  .cm-act{display:flex;gap:10px;margin-top:22px}
+  .cm-act button{flex:1;border:none;border-radius:12px;padding:13px;font-weight:600;font-size:15px;
+                 cursor:pointer;font-family:inherit}
+  .cm-stay{background:var(--soft);color:var(--ink)}
+  .cm-leave{background:var(--red-soft);color:var(--red);border:1px solid var(--danger-line)}
+  @keyframes cmPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* ===== ประวัติ ===== */
+  .hist-h{margin:26px 0 12px;font-size:16px;font-weight:600}
+  .hist{display:flex;flex-direction:column;gap:0}
+  .hrow{padding:13px 0;border-top:1px solid var(--line)}
+  .hrow:first-child{border-top:none}
+  .hrow-top{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .hrow-top .stage-ic{width:16px;height:16px;color:var(--blue)}
+  .hrow-meta{color:var(--mut);font-weight:500;font-size:12.5px}
+  .hrow-note{margin:7px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.45;white-space:pre-wrap}
+  .hrow-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:9px}
+  .hm{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#000;border:1px solid var(--line);display:block}
+  .hm img,.hm video{width:100%;height:100%;object-fit:cover}
+  .hm .pv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
+  .hm .pv svg{width:22px;height:22px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+  @media(max-width:560px){.stage-grid{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="scan-wrap">
+
+  {% if done %}
+  <div class="done-banner"><i data-lucide="check-circle-2"></i> บันทึกการทำงานเรียบร้อยแล้ว</div>
+  {% endif %}
+
+  <div class="card">
+    <!-- รายละเอียดรถคร่าวๆ -->
+    <div class="scar">
+      <div class="scar-img">
+        {% if car.cover %}<img src="{{ car.cover.url }}" alt="">{% else %}<i data-lucide="car"></i>{% endif %}
+      </div>
+      <div class="scar-info">
+        <div class="scar-code">{{ car.code }}</div>
+        <div class="scar-name">{{ car.brand }} {{ car.model }} {{ car.year }} · {{ car.plate|default:"—" }}{% if car.color %} · {{ car.color }}{% endif %}</div>
+        <div class="scar-cur">
+          <span id="curStage" class="pill stage"><i data-lucide="{{ car.stage_icon }}" class="stage-ic"></i> {{ car.stage_name }}</span>
+        </div>
+      </div>
+    </div>
+
+    {% if stages %}
+    <form method="post" action="{% url 'scan_submit' car.code %}" enctype="multipart/form-data" id="scanForm">
+      {% csrf_token %}
+      <!-- 1) เลือกสเตป -->
+      <div class="sec-h"><span class="step-no">1</span> เลือกสเตปที่ทำเสร็จ</div>
+      <div class="stage-sel-wrap">
+        <select name="stage" id="stageInput" onchange="pickStage(this)">
+          <option value="">— เลือกสเตป —</option>
+          {% for key, name, icon in stages %}
+          <option value="{{ key }}">{{ name }}</option>
+          {% endfor %}
+        </select>
+        <span class="chev"><i data-lucide="chevron-down"></i></span>
+      </div>
+
+      <!-- 2) โน้ต -->
+      <div class="scard">
+        <div class="sec-h"><span class="step-no">2</span> ทำอะไรไปบ้าง <span class="mut" style="font-weight:500">(ไม่บังคับ)</span></div>
+        <textarea name="note" placeholder="เช่น เปลี่ยนน้ำมันเครื่อง ขัดสีรอบคัน เก็บรอยบุบประตูหลัง..."></textarea>
+      </div>
+
+      <!-- 3) รูป/วิดีโอ -->
+      <div class="scard">
+        <div class="sec-h"><span class="step-no">3</span> แนบรูป / วิดีโอ <span class="mut" style="font-weight:500">(ไม่บังคับ)</span></div>
+        <label class="media-drop" for="mediaInput">
+          <i data-lucide="camera"></i>
+          แตะเพื่อถ่ายหรือเลือกไฟล์
+          <small>รูปภาพ หรือ วิดีโอ · หลายไฟล์ได้</small>
+        </label>
+        <input type="file" id="mediaInput" name="media" accept="image/*,video/*" multiple
+               style="display:none" onchange="previewMedia(this)">
+        <div class="media-prev" id="mediaPrev"></div>
+      </div>
+
+      <!-- บันทึก -->
+      <div class="save-bar">
+        <button type="button" class="cancel-btn" onclick="openCancel()">
+          <i data-lucide="x"></i> ยกเลิก
+        </button>
+        <button type="submit" class="save-btn" id="saveBtn" disabled>
+          <i data-lucide="check"></i> บันทึกการทำงาน
+        </button>
+      </div>
+    </form>
+    {% else %}
+    <div class="mut" style="padding:10px 0">บทบาทของคุณไม่มีสเตปที่เปลี่ยนได้กับรถคันนี้</div>
+    {% endif %}
+  </div>
+
+  <!-- ประวัติ -->
+  <h3 class="hist-h">ประวัติการทำงาน</h3>
+  <div class="hist">
+    {% for log in logs %}
+    <div class="hrow">
+      <div class="hrow-top">
+        <i data-lucide="{{ log.stage_icon }}" class="stage-ic"></i> {{ log.stage_name }}
+        <span class="hrow-meta">· {{ log.worker_name|default:"—" }} · {{ log.created_at|date:"d/m H:i" }}</span>
+      </div>
+      {% if log.note %}<div class="hrow-note">{{ log.note }}</div>{% endif %}
+      {% with media=log.media.all %}
+      {% if media %}
+      <div class="hrow-media">
+        {% for m in media %}
+        <a class="hm" href="{{ m.file.url }}" target="_blank" rel="noopener">
+          {% if m.is_video %}
+          <video src="{{ m.file.url }}" muted preload="metadata"></video>
+          <span class="pv"><i data-lucide="play-circle"></i></span>
+          {% else %}
+          <img src="{{ m.file.url }}" alt="">
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% endwith %}
+    </div>
+    {% empty %}
+    <div class="mut">ยังไม่มีประวัติ</div>
+    {% endfor %}
+  </div>
+
+</div>
+
+<!-- popup ยืนยันยกเลิก -->
+<div class="cm-modal" id="cancelModal">
+  <div class="cm-box">
+    <div class="cm-ic"><i data-lucide="alert-triangle"></i></div>
+    <h3>ยกเลิกการบันทึก?</h3>
+    <p>ต้องการออกจากหน้านี้โดยไม่บันทึกใช่ไหม<br>ข้อมูลและไฟล์ที่เลือกไว้จะหายไป</p>
+    <div class="cm-act">
+      <button type="button" class="cm-stay" onclick="closeCancel()">ทำต่อ</button>
+      <button type="button" class="cm-leave" onclick="confirmCancel()">ออกจากหน้านี้</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function pickStage(sel){
+    const has = !!sel.value;
+    sel.classList.toggle('chosen', has);
+    document.getElementById('saveBtn').disabled = !has;
+  }
+
+  function previewMedia(input){
+    const box = document.getElementById('mediaPrev');
+    box.innerHTML = '';
+    [...input.files].forEach(f => {
+      const url = URL.createObjectURL(f);
+      const item = document.createElement('div');
+      item.className = 'mp-item';
+      if(f.type.startsWith('video')){
+        item.innerHTML = '<video src="'+url+'" muted></video>'+
+          '<span class="vid-tag"><i data-lucide="video"></i> วิดีโอ</span>';
+      } else {
+        item.innerHTML = '<img src="'+url+'">';
+      }
+      box.appendChild(item);
+    });
+    if(window.lucide) lucide.createIcons();
+  }
+
+  // กันกดบันทึกซ้ำ
+  document.getElementById('scanForm')?.addEventListener('submit', function(){
+    const b = document.getElementById('saveBtn');
+    b.disabled = true;
+    b.innerHTML = '<i data-lucide="loader"></i> กำลังบันทึก...';
+    if(window.lucide) lucide.createIcons();
+  });
+
+  // ===== ยกเลิก + ยืนยัน =====
+  function openCancel(){ document.getElementById('cancelModal').classList.add('open'); }
+  function closeCancel(){ document.getElementById('cancelModal').classList.remove('open'); }
+  function confirmCancel(){
+    window.location.href = "{% url 'my_jobs' %}";
+  }
+  document.getElementById('cancelModal')?.addEventListener('click', function(e){
+    if(e.target === this) closeCancel();           // คลิกพื้นหลังปิด
+  });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCancel(); });
+</script>
+{% endblock %}

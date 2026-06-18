@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไขอะไหล่{% else %}เพิ่มอะไหล่{% endif %}{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขอะไหล่{% else %}เพิ่มอะไหล่{% endif %}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post" enctype="multipart/form-data">
+  {% csrf_token %}
+  {% include "_part_fields.html" with cat_next=request.path %}
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% if part %}{% url 'part_detail' part.pk %}{% else %}{% url 'part_list' %}{% endif %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  function ppPreview(input){
+    var box = document.getElementById("ppPreview");
+    box.innerHTML = "";
+    Array.prototype.forEach.call(input.files, function(f){
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.style.cssText = "width:84px;height:64px;object-fit:cover;border-radius:8px";
+      box.appendChild(img);
+    });
+  }
+</script>
+{% endblock %}

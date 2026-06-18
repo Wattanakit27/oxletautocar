@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ part.name }} · คลังอะไหล่{% endblock %}
+{% block pagetitle %}อะไหล่ · {{ part.name }}{% endblock %}
+{% block head_extra %}
+<style>
+  .pgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+  .pgal img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:none;cursor:pointer}
+  .pmodal{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-start;justify-content:center;
+    padding:40px 20px;overflow:auto}
+  .pmodal[hidden]{display:none}
+  .pmodal-bg{position:fixed;inset:0;background:rgba(20,20,40,.5)}
+  .pmodal-box{position:relative;background:var(--panel);border-radius:14px;width:min(720px,100%);
+    box-shadow:0 20px 60px rgba(0,0,0,.32);display:flex;flex-direction:column}
+  .pmodal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;
+    border-bottom:1px solid var(--line)}
+  .pmodal-head b{font-size:16px}
+  .pmodal-body{padding:18px}
+  .btn.sm{padding:7px 12px;font-size:13px}
+</style>
+{% endblock %}
+{% block content %}
+
+{% if confirm_delete %}
+<div class="card" style="border-color:var(--red);margin-bottom:18px">
+  <div class="sec-head" style="margin-top:0;color:var(--red)">ยืนยันลบอะไหล่ "{{ part.name }}"?</div>
+  <div class="mut" style="font-size:13px">ประวัติการเคลื่อนไหวทั้งหมดจะถูกลบด้วย</div>
+  <div class="form-actions">
+    <form method="post" action="{% url 'part_delete' part.pk %}">{% csrf_token %}
+      <button class="btn danger"><i data-lucide="trash-2"></i> ลบ</button></form>
+    <a class="btn ghost" href="{% url 'part_detail' part.pk %}">ยกเลิก</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
+
+  <!-- ข้อมูลอะไหล่ -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div class="sec-head" style="margin-top:0">ข้อมูลอะไหล่</div>
+      <div style="white-space:nowrap">
+        <button type="button" class="act edit" onclick="openEdit()" title="แก้ไข" style="border:none;cursor:pointer"><i data-lucide="pencil"></i></button>
+        <a class="act" href="{% url 'part_delete' part.pk %}" style="background:var(--red-soft);color:var(--red)" title="ลบ"><i data-lucide="trash-2"></i></a>
+      </div>
+    </div>
+    <div style="font-size:20px;font-weight:600">{{ part.name }}</div>
+    <div class="mut">{{ part.code|default:"—" }}
+      · {% if part.category %}{{ part.category.name }}{% else %}ไม่ระบุหมวด{% endif %}
+      {% if part.branch %}· {{ part.branch_name }}{% endif %}</div>
+
+    <div style="text-align:center;margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:12px;
+                background:{% if part.low_stock %}var(--red-soft){% else %}var(--soft){% endif %}">
+      <div class="mut" style="font-size:12px">คงเหลือ</div>
+      <div style="font-size:34px;font-weight:600;color:{% if part.low_stock %}var(--red){% else %}var(--ink){% endif %}">
+        {{ part.stock }} <span style="font-size:16px;color:var(--mut)">{{ part.unit }}</span></div>
+      {% if part.low_stock %}<div class="badge red">ต่ำกว่าจุดเตือน ({{ part.reorder_level }})</div>{% endif %}
+    </div>
+
+    <div class="grid" style="gap:10px">
+      <div><div class="mut" style="font-size:12px">ราคาทุน/หน่วย</div>{{ part.cost_price|floatformat:0|intcomma }}</div>
+      <div><div class="mut" style="font-size:12px">มูลค่าสต็อก</div>{{ part.stock_value|floatformat:0|intcomma }}</div>
+      <div><div class="mut" style="font-size:12px">จุดเตือนสต็อก</div>{{ part.reorder_level }}</div>
+      {% if part.note %}<div><div class="mut" style="font-size:12px">หมายเหตุ</div>{{ part.note }}</div>{% endif %}
+    </div>
+
+    <div class="form-actions">
+      <a class="btn" href="{% url 'stock_move' part.pk 'in' %}"><i data-lucide="arrow-down-to-line"></i> รับเข้า</a>
+      <a class="btn ghost" href="{% url 'stock_move' part.pk 'out' %}"><i data-lucide="arrow-up-from-line"></i> เบิก/จ่าย</a>
+    </div>
+
+    {% if part.photos.all %}
+    <div class="sec-head">รูปอะไหล่ ({{ part.photos.all|length }})</div>
+    <div class="pgal">
+      {% for p in part.photos.all %}
+      <img src="{{ p.image.url }}" alt="รูปอะไหล่" onclick="window.open('{{ p.image.url }}','_blank')">
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ประวัติการเคลื่อนไหว -->
+  <div class="card">
+    <div class="sec-head" style="margin-top:0">ประวัติการเคลื่อนไหว ({{ moves|length }})</div>
+    <table>
+      <thead><tr><th>วันที่</th><th>ประเภท</th><th>จำนวน</th><th>เบิกใช้กับรถ</th><th>ผู้ทำ</th><th>หมายเหตุ</th></tr></thead>
+      <tbody>
+        {% for m in moves %}
+        <tr>
+          <td>{{ m.created_at|date:"d/m/y H:i" }}</td>
+          <td>{% if m.kind == "in" %}<span class="badge ok">รับเข้า</span>{% else %}<span class="badge amber">เบิก/จ่าย</span>{% endif %}</td>
+          <td><b>{% if m.kind == "in" %}+{% else %}−{% endif %}{{ m.qty }}</b> {{ part.unit }}</td>
+          <td>{% if m.car %}<a href="{% url 'car_detail' m.car.code %}" style="color:var(--blue)">{{ m.car.code }}</a>{% else %}—{% endif %}</td>
+          <td>{% if m.created_by %}{{ m.created_by.first_name|default:m.created_by.username }}{% else %}—{% endif %}</td>
+          <td>{{ m.note|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty" style="padding:24px">ยังไม่มีการเคลื่อนไหว</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ป๊อปอัพแก้ไขอะไหล่ -->
+<div id="editModal" class="pmodal" hidden>
+  <div class="pmodal-bg" onclick="closeEdit()"></div>
+  <div class="pmodal-box">
+    <div class="pmodal-head">
+      <b>แก้ไขอะไหล่</b>
+      <button type="button" class="btn ghost sm" onclick="closeEdit()"><i data-lucide="x"></i> ปิด</button>
+    </div>
+    <form class="frm pmodal-body" method="post" action="{% url 'part_edit' part.pk %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "_part_fields.html" with form=edit_form photos=photos cat_next=request.path|add:"?edit=1" %}
+      <div class="form-actions">
+        <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+        <button type="button" class="btn ghost" onclick="closeEdit()">ยกเลิก</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  function openEdit(){
+    document.getElementById("editModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    if(window.lucide) lucide.createIcons();
+  }
+  function closeEdit(){
+    document.getElementById("editModal").hidden = true;
+    document.body.style.overflow = "";
+  }
+  function ppPreview(input){
+    var box = document.getElementById("ppPreview");
+    box.innerHTML = "";
+    Array.prototype.forEach.call(input.files, function(f){
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.style.cssText = "width:84px;height:64px;object-fit:cover;border-radius:8px";
+      box.appendChild(img);
+    });
+  }
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeEdit(); });
+  if(location.search.indexOf("edit=1") > -1) openEdit();
+</script>
+{% endblock %}

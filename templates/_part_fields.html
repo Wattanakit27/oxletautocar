@@ -1,0 +1,72 @@
+{% comment %} ฟิลด์ฟอร์มอะไหล่ (ใช้ร่วม: หน้าเต็ม part_form + ป๊อปอัพในหน้า parts_list)
+   ต้องมีในคอนเท็กซ์: form · (ออปชัน) photos · cat_next = URL กลับหลังเพิ่มหมวดหมู่ {% endcomment %}
+<style>
+  .pp-grid{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .pp-item{position:relative;width:84px}
+  .pp-item img{width:84px;height:64px;object-fit:cover;border-radius:8px;border:none}
+  .pp-del{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--red);margin-top:3px;cursor:pointer}
+  .pp-add{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border:1px dashed var(--blue);
+    border-radius:10px;color:var(--blue);font-weight:600;cursor:pointer;background:var(--soft)}
+  .pp-add input{display:none}
+</style>
+
+<label>รูปอะไหล่</label>
+{% if photos %}
+<div class="pp-grid">
+  {% for p in photos %}
+  <div class="pp-item">
+    <img src="{{ p.image.url }}" alt="">
+    <label class="pp-del"><input type="checkbox" name="delete_photos" value="{{ p.id }}"> <i data-lucide="trash-2" style="width:13px;height:13px"></i> ลบ</label>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+<label class="pp-add" style="margin-bottom:18px">
+  <i data-lucide="image-plus"></i> เพิ่มรูป
+  <input type="file" name="photos" accept="image/*" multiple onchange="ppPreview(this)">
+</label>
+<div id="ppPreview" class="pp-grid"></div>
+
+<div class="grid2">
+  <div class="full">
+    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}{% if form.name.errors %}<div class="fld-err">{{ form.name.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+    {{ form.code }}{% if form.code.errors %}<div class="fld-err">{{ form.code.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
+    {{ form.branch }}{% if form.branch.errors %}<div class="fld-err">{{ form.branch.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.category.id_for_label }}" style="display:flex;justify-content:space-between;align-items:center">
+      {{ form.category.label }}
+      <a href="{% url 'part_cat_manage' %}?next={{ cat_next|urlencode }}"
+         style="font-size:12px;color:var(--blue);font-weight:600"><i data-lucide="plus" style="width:12px;height:12px;vertical-align:-1px"></i> เพิ่มหมวดหมู่</a>
+    </label>
+    {{ form.category }}{% if form.category.errors %}<div class="fld-err">{{ form.category.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.unit.id_for_label }}">{{ form.unit.label }}</label>
+    {{ form.unit }}{% if form.unit.errors %}<div class="fld-err">{{ form.unit.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.cost_price.id_for_label }}">{{ form.cost_price.label }}</label>
+    {{ form.cost_price }}{% if form.cost_price.errors %}<div class="fld-err">{{ form.cost_price.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label for="{{ form.reorder_level.id_for_label }}">{{ form.reorder_level.label }}</label>
+    {{ form.reorder_level }}{% if form.reorder_level.errors %}<div class="fld-err">{{ form.reorder_level.errors.0 }}</div>{% endif %}
+  </div>
+  <div>
+    <label class="echk" style="display:flex;align-items:center;gap:9px;font-weight:500;color:var(--ink-2);margin-top:26px">
+      {{ form.active }} {{ form.active.label }}
+    </label>
+  </div>
+  <div class="full">
+    <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+    {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+  </div>
+</div>

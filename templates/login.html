@@ -1,0 +1,158 @@
+{% load static %}<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>เข้าสู่ระบบ · Oxlet Auto</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    // หน้า login บังคับ light mode เสมอ (ไม่ตามค่าธีมที่ผู้ใช้เคยตั้ง)
+    document.documentElement.setAttribute("data-theme", "light");
+  </script>
+  <style>
+    :root{
+      --bg:#ffffff; --panel:#ffffff; --ink:#1b1b1d; --mut:#8c8b86; --line:#ececea; --field:#f8f7f5;
+      --blue:#6c4cf1; --blue-soft:#ece7fe; --red:#e0564f; --red-soft:#fdeceb;
+      --head1:#cdbcff; --head2:#efeafe;
+      color-scheme:light;
+    }
+    html[data-theme="dark"]{
+      --bg:#0c0b13; --panel:#16151f; --ink:#f1f0f7; --mut:#797591; --line:#262433; --field:#131220;
+      --blue:#8f82ea; --blue-soft:rgba(143,130,234,.20); --red:#ff6f76; --red-soft:rgba(255,95,115,.14);
+      --head1:#2a2147; --head2:#16151f;
+      color-scheme:dark;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;
+         font-family:'Kanit','Segoe UI',Tahoma,system-ui,sans-serif;color:var(--ink);
+         background:#FAF9F6}
+
+    /* ===== การ์ดขาวสะอาดลอยบนพื้นครีม (พรีเมียม) ===== */
+    .login{width:100%;max-width:400px;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;
+           background:#ffffff;border:1px solid #efedea;
+           box-shadow:0 1px 3px rgba(30,30,30,.05),0 24px 60px rgba(40,30,60,.12)}
+
+    /* ===== ส่วนหัว (โลโก้ + คำโปรย) ===== */
+    .lg-head{padding:44px 30px 30px;text-align:center}
+    .lg-head .mark{margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+    .lg-head .mark img{width:auto;height:96px;max-width:80%;object-fit:contain;display:block}
+    .lg-head p{margin:0;color:var(--ink);opacity:.72;font-size:12.5px;line-height:1.5;max-width:300px;
+               margin-inline:auto;font-weight:500}
+
+    /* ===== ฟอร์ม ===== */
+    .lg-body{padding:26px 28px 24px;display:flex;flex-direction:column}
+    .field{margin-bottom:16px}
+    .field label{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-bottom:7px}
+    .field .box{display:flex;align-items:center;gap:10px;border-radius:999px;
+                padding:14px 19px;transition:.15s;
+                background:#FAF9F6;border:1px solid #ece9e4}
+    .field .box:focus-within{background:#fff;border-color:rgba(124,92,241,.5);
+                             box-shadow:0 0 0 3px rgba(124,92,241,.18)}
+    .field .box > svg{width:18px;height:18px;color:var(--mut);flex-shrink:0}
+    .field input{border:none;outline:none;background:transparent;flex:1;font-size:16px;color:var(--ink);
+                 min-width:0}
+    .field input::placeholder{color:var(--mut)}
+    .eye{background:none;border:none;cursor:pointer;color:var(--mut);padding:2px;display:flex;flex-shrink:0}
+    .eye:hover{color:var(--ink)}
+    .eye svg{width:18px;height:18px}
+
+    .btn{width:100%;background:var(--blue);color:#fff;border:none;border-radius:999px;padding:15px;
+         font-weight:600;font-size:16px;cursor:pointer;margin-top:8px;
+         box-shadow:0 10px 24px rgba(124,92,241,.28);transition:.15s}
+    .btn:hover{filter:brightness(1.05)}
+    .btn:active{transform:translateY(1px)}
+
+    /* ===== ตัวคั่น + ปุ่ม LINE ===== */
+    .divider{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--mut);font-size:12.5px;font-weight:500}
+    .divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(60,40,90,.14)}
+    .btn-line{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;
+              background:#06C755;color:#fff;border:none;border-radius:999px;padding:14px;
+              font-weight:600;font-size:15.5px;cursor:pointer;font-family:inherit;
+              box-shadow:0 10px 24px rgba(6,199,85,.30);transition:.15s}
+    .btn-line:hover{filter:brightness(1.04)}
+    .btn-line:active{transform:translateY(1px)}
+    .btn-line svg{width:22px;height:22px;flex-shrink:0}
+    .err{background:var(--red-soft);color:var(--red);border-radius:12px;padding:11px 14px;
+         font-size:13px;font-weight:500;margin-bottom:16px;display:flex;gap:8px;align-items:center}
+    .err svg{width:16px;height:16px;flex-shrink:0}
+    .foot{text-align:center;color:var(--mut);font-size:12.5px;margin-top:auto;padding-top:22px}
+
+    /* ===== มือถือ: เต็มจอ ===== */
+    @media(max-width:560px){
+      body{padding:0;align-items:stretch}
+      .login{max-width:none;border-radius:0;box-shadow:none;border:none;min-height:100dvh}
+      .lg-head{padding:max(54px,env(safe-area-inset-top)) 26px 38px;border-radius:0}
+      .lg-body{flex:1;padding:28px 24px calc(26px + env(safe-area-inset-bottom))}
+    }
+  </style>
+</head>
+<body>
+  <div class="login">
+    <div class="lg-head">
+      <div class="mark"><img src="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/ox_logo.jpg' %}{% endif %}" alt="{{ site.site_name|default:'Oxlet Auto' }}"></div>
+      <p>{{ site.tagline|default:"เข้าสู่ระบบเพื่อจัดการและติดตามสถานะรถของคุณ" }}</p>
+    </div>
+
+    <form class="lg-body" method="post" action="{% url 'login' %}">
+      {% csrf_token %}
+
+      {% if form.errors %}
+      <div class="err"><i data-lucide="alert-circle"></i> ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง</div>
+      {% endif %}
+
+      <div class="field">
+        <label for="id_username">ชื่อผู้ใช้</label>
+        <div class="box">
+          <i data-lucide="user"></i>
+          <input type="text" name="username" id="id_username" required placeholder="เช่น admin">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="id_password">รหัสผ่าน</label>
+        <div class="box">
+          <i data-lucide="lock"></i>
+          <input type="password" name="password" id="id_password" required placeholder="••••••••">
+          <button type="button" class="eye" id="eyeBtn" aria-label="แสดง/ซ่อนรหัสผ่าน">
+            <i data-lucide="eye-off"></i>
+          </button>
+        </div>
+      </div>
+
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn">LOGIN</button>
+
+      <div class="divider">หรือ</div>
+
+      <!-- ปุ่ม LINE Login (UI เท่านั้น — ยังไม่เชื่อมต่อ) -->
+      <button type="button" class="btn-line" onclick="alert('LINE Login — เร็วๆ นี้')">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.365 9.863c.349 0 .63.285.63.631 0 .345-.281.63-.63.63H17.61v1.125h1.755c.349 0 .63.283.63.63 0 .344-.281.629-.63.629h-2.386c-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63h2.386c.346 0 .627.285.627.63 0 .349-.281.63-.63.63H17.61v1.125h1.755zm-3.855 3.016c0 .27-.174.51-.432.596-.064.021-.133.031-.199.031-.211 0-.391-.09-.51-.25l-2.443-3.317v2.94c0 .344-.279.629-.631.629-.346 0-.626-.285-.626-.629V8.108c0-.27.173-.51.43-.595.06-.023.136-.033.194-.033.195 0 .375.104.495.254l2.462 3.33V8.108c0-.345.282-.63.63-.63.345 0 .63.285.63.63v4.771zm-5.741 0c0 .344-.282.629-.631.629-.345 0-.627-.285-.627-.629V8.108c0-.345.282-.63.63-.63.346 0 .628.285.628.63v4.771zm-2.466.629H4.917c-.345 0-.63-.285-.63-.629V8.108c0-.345.285-.63.63-.63.348 0 .63.285.63.63v4.141h1.756c.348 0 .629.283.629.63 0 .344-.282.629-.629.629M24 10.314C24 4.943 18.615.572 12 .572S0 4.943 0 10.314c0 4.811 4.27 8.842 10.035 9.608.391.082.923.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975C23.176 14.393 24 12.458 24 10.314"/></svg>
+        เข้าสู่ระบบด้วย LINE
+      </button>
+
+      <div class="foot">สำหรับพนักงานภายในบริษัทเท่านั้น</div>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    lucide.createIcons();
+    (function(){
+      var btn = document.getElementById("eyeBtn");
+      var inp = document.getElementById("id_password");
+      if(btn && inp){
+        btn.addEventListener("click", function(){
+          var show = inp.type === "password";
+          inp.type = show ? "text" : "password";
+          btn.innerHTML = '<i data-lucide="' + (show ? "eye" : "eye-off") + '"></i>';
+          lucide.createIcons();
+          inp.focus();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

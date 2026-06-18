@@ -1,0 +1,84 @@
+{% comment %}
+  Sidebar กลาง — แสดงเมนูตามบทบาท (flag จาก context_processors.perms)
+  ไอคอน Lucide · ไฮไลต์อัตโนมัติด้วย request.resolver_match.url_name
+{% endcomment %}
+{% load static %}
+{% with cur=request.resolver_match.url_name %}
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <a class="brand-link" href="{% if can_view_admin %}{% url 'dashboard' %}{% else %}{% url 'my_jobs' %}{% endif %}">
+      <img class="brand-img" src="{% if site.logo %}{{ site.logo.url }}{% else %}{% static 'img/ox_logo.jpg' %}{% endif %}" alt="{{ site.site_name|default:'Oxlet Auto' }}">
+    </a>
+    <div class="toggle" id="toggle" onclick="toggleSide()" title="ย่อ/ขยาย"><i data-lucide="chevron-left"></i></div>
+  </div>
+
+  <div class="sec-label">เมนูหลัก</div>
+  <div class="nav">
+    {% if can_view_cars %}
+    <a class="item {% if cur == 'dashboard' %}on{% endif %}" href="{% url 'dashboard' %}" data-tip="Dashboard">
+      <span class="ic"><i data-lucide="layout-dashboard"></i></span><span class="tx">Dashboard</span></a>
+    {% if can_view_admin %}
+    <a class="item {% if cur == 'kanban' %}on{% endif %}" href="{% url 'kanban' %}" data-tip="Kanban">
+      <span class="ic"><i data-lucide="square-kanban"></i></span><span class="tx">บอร์ดตามสเตป</span></a>
+    {% endif %}
+    <a class="item {% if cur == 'car_list' or cur == 'car_detail' %}on{% endif %}" href="{% url 'car_list' %}" data-tip="รถทั้งหมด">
+      <span class="ic"><i data-lucide="car"></i></span><span class="tx">รถทั้งหมด</span></a>
+    {% if can_add_car %}
+    <a class="item {% if cur == 'car_create' %}on{% endif %}" href="{% url 'car_create' %}" data-tip="เพิ่มรถ">
+      <span class="ic"><i data-lucide="plus-circle"></i></span><span class="tx">เพิ่มรถ</span></a>
+    {% endif %}
+    {% if can_manage_sublet %}
+    <a class="item {% if cur == 'sublet_list' or cur == 'sublet_create' or cur == 'sublet_edit' %}on{% endif %}"
+       href="{% url 'sublet_list' %}" data-tip="งานส่งซ่อม">
+      <span class="ic"><i data-lucide="wrench"></i></span><span class="tx">งานส่งซ่อม</span></a>
+    {% endif %}
+    {% if can_manage_parts %}
+    <a class="item {% if cur == 'part_list' or cur == 'part_detail' or cur == 'part_create' or cur == 'part_edit' or cur == 'stock_move' %}on{% endif %}"
+       href="{% url 'part_list' %}" data-tip="คลังอะไหล่">
+      <span class="ic"><i data-lucide="package"></i></span><span class="tx">คลังอะไหล่</span></a>
+    {% endif %}
+    {% if can_manage_sales %}
+    <a class="item {% if cur == 'customer_list' or cur == 'customer_detail' or cur == 'customer_create' or cur == 'customer_edit' %}on{% endif %}"
+       href="{% url 'customer_list' %}" data-tip="ลูกค้า">
+      <span class="ic"><i data-lucide="users-round"></i></span><span class="tx">ลูกค้า</span></a>
+    {% endif %}
+    {% if can_view_finance %}
+    <a class="item {% if cur == 'accounting' %}on{% endif %}" href="{% url 'accounting' %}" data-tip="บัญชีระดับสูง">
+      <span class="ic"><i data-lucide="wallet"></i></span><span class="tx">ภาพรวมการเงิน</span></a>
+    {% endif %}
+    {% endif %}
+
+    {% if is_worker %}
+    <a class="item {% if cur == 'my_jobs' or cur == 'scan' %}on{% endif %}" href="{% url 'my_jobs' %}" data-tip="งานของฉัน">
+      <span class="ic"><i data-lucide="clipboard-list"></i></span><span class="tx">งานของฉัน</span></a>
+    {% endif %}
+  </div>
+
+  {% if can_manage_users or can_manage_settings %}
+  <div class="sec-label">จัดการ</div>
+  <div class="nav">
+    {% if can_manage_settings %}
+    <a class="item {% if cur == 'settings_hub' or cur == 'master_list' or cur == 'master_create' or cur == 'master_edit' %}on{% endif %}"
+       href="{% url 'settings_hub' %}" data-tip="ตั้งค่า">
+      <span class="ic"><i data-lucide="settings"></i></span><span class="tx">การตั้งค่าระบบ</span></a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if request.user.is_superuser %}
+  <div class="sec-label">ระบบ</div>
+  <div class="nav">
+    <a class="item" href="/admin/" data-tip="Django Admin">
+      <span class="ic"><i data-lucide="settings"></i></span><span class="tx">Django Admin</span></a>
+  </div>
+  {% endif %}
+
+  <div class="foot">
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="item danger" data-tip="ออกจากระบบ">
+        <span class="ic"><i data-lucide="log-out"></i></span><span class="tx">ออกจากระบบ</span></button>
+    </form>
+  </div>
+</aside>
+{% endwith %}

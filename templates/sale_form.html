@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไขการจอง/ขาย{% else %}เพิ่มการจอง/ขาย{% endif %} · {{ car.code }}{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขการจอง/ขาย{% else %}เพิ่มการจอง/ขาย{% endif %} · {{ car.code }}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  <div class="sec-head" style="margin-top:0">{{ car.brand }} {{ car.model }} ({{ car.code }})</div>
+  <div class="grid2">
+    <div>
+      <label for="{{ form.customer_name.id_for_label }}">{{ form.customer_name.label }}</label>
+      {{ form.customer_name }}{% if form.customer_name.errors %}<div class="fld-err">{{ form.customer_name.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.customer_phone.id_for_label }}">{{ form.customer_phone.label }}</label>
+      {{ form.customer_phone }}{% if form.customer_phone.errors %}<div class="fld-err">{{ form.customer_phone.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+      {{ form.status }}{% if form.status.errors %}<div class="fld-err">{{ form.status.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.salesperson.id_for_label }}">{{ form.salesperson.label }}</label>
+      {{ form.salesperson }}{% if form.salesperson.errors %}<div class="fld-err">{{ form.salesperson.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.deposit.id_for_label }}">{{ form.deposit.label }}</label>
+      {{ form.deposit }}{% if form.deposit.errors %}<div class="fld-err">{{ form.deposit.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.price_final.id_for_label }}">{{ form.price_final.label }}</label>
+      {{ form.price_final }}{% if form.price_final.errors %}<div class="fld-err">{{ form.price_final.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+      {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="mut" style="font-size:12px;margin-top:6px">
+    <i data-lucide="info" style="width:14px;height:14px"></i>
+    จอง/รอทำสัญญา/อนุมัติ → รถจะเลื่อนเป็นสเตป “จอง” · ขายแล้ว → เลื่อนเป็น “ขายแล้ว” พร้อมบันทึกราคาขายจริง
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'car_detail' car.code %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

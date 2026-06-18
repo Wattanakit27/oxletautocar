@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}ลบ {{ car.code }} · Oxlet Auto{% endblock %}
+{% block pagetitle %}ลบรถ · {{ car.code }}{% endblock %}
+{% block content %}
+
+<div class="card" style="max-width:520px">
+  <div style="display:flex;align-items:center;gap:10px;color:var(--red);font-weight:600;font-size:17px">
+    <i data-lucide="alert-triangle"></i> ยืนยันการลบ
+  </div>
+  <p style="margin:14px 0;line-height:1.6">
+    ต้องการลบ <b>{{ car.code }}</b> — {{ car.brand }} {{ car.model }}
+    ({{ car.plate|default:"ไม่มีทะเบียน" }}) ใช่ไหม?<br>
+    <span class="mut">ข้อมูลค่าใช้จ่ายและประวัติการสแกนของรถคันนี้จะถูกลบทั้งหมด กู้คืนไม่ได้</span>
+  </p>
+  <form method="post" class="form-actions" style="margin-top:0">
+    {% csrf_token %}
+    <button type="submit" class="btn danger"><i data-lucide="trash-2"></i> ลบถาวร</button>
+    <a class="btn ghost" href="{% url 'car_edit' car.code %}">ยกเลิก</a>
+  </form>
+</div>
+
+{% endblock %}

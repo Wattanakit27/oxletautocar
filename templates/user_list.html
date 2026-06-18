@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}ผู้ใช้และบทบาท · Oxlet Auto{% endblock %}
+{% block pagetitle %}ผู้ใช้และบทบาท{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* avatar */
+  .uava{width:40px;height:40px;border-radius:50%;flex-shrink:0;overflow:hidden;display:flex;
+    align-items:center;justify-content:center;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:15px}
+  .uava img{width:100%;height:100%;object-fit:cover}
+  .uava svg{width:20px;height:20px}
+  .uname{display:flex;align-items:center;gap:12px}
+  button.act{border:none;cursor:pointer;font-family:inherit}
+  button.addbtn{border:none;cursor:pointer;font-family:inherit}
+
+  /* slide toggle */
+  .switch{position:relative;display:inline-block;width:46px;height:25px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .sl{position:absolute;inset:0;background:var(--soft-2);border-radius:999px;transition:.18s;cursor:pointer}
+  .switch .sl::before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch input:checked + .sl{background:var(--ok)}
+  .switch input:checked + .sl::before{transform:translateX(21px)}
+  .switch input:disabled + .sl{opacity:.45;cursor:not-allowed}
+
+  /* edit modal */
+  .umodal{position:fixed;inset:0;background:rgba(20,20,25,.45);z-index:1500;display:none;
+    align-items:flex-start;justify-content:center;padding:38px 16px;overflow:auto}
+  .umodal.open{display:flex}
+  .umodal-box{background:var(--panel);border-radius:18px;width:100%;max-width:440px;padding:22px 22px 20px;
+    box-shadow:0 24px 64px rgba(0,0,0,.32);animation:umPop .16s ease}
+  @keyframes umPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .umodal-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .umodal-head .uava{width:44px;height:44px}
+  .umodal-head .uh-name{font-size:16px;font-weight:700;line-height:1.1}
+  .umodal-head .uh-sub{font-size:12.5px;color:var(--mut)}
+  .umodal-head .uh-x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--soft);color:var(--mut);display:flex;align-items:center;justify-content:center}
+  .umodal-head .uh-x:hover{background:var(--soft-2);color:var(--ink)}
+  .umodal .frm-row{margin-bottom:13px}
+  .umodal .frm-row:last-of-type{margin-bottom:0}
+  /* แถวสถานะ + ปุ่มสไลด์ */
+  .sw-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--field)}
+  .sw-row .sw-label{font-size:14px;font-weight:600}
+  .sw-row .sw-hint{font-size:12px;color:var(--mut);margin-top:2px}
+  .sw-row .sw-l{flex:1;min-width:0}
+  .umodal-act{display:flex;gap:10px;margin-top:20px}
+  .umodal-act .btn{justify-content:center}
+  .umodal-act .btn.ghost{flex:1}
+  .umodal-act .btn.go{flex:1.7}
+
+  /* popup ยืนยันอีกชั้น */
+  .uconfirm{position:fixed;inset:0;background:rgba(20,20,25,.5);z-index:1600;display:none;
+    align-items:center;justify-content:center;padding:20px}
+  .uconfirm.open{display:flex}
+  .uconfirm-box{background:var(--panel);border-radius:18px;max-width:344px;width:100%;padding:26px 22px 20px;
+    text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.35);animation:umPop .16s ease}
+  .uconfirm-box .uc-ic{width:52px;height:52px;border-radius:50%;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+  .uconfirm-box .uc-ic svg{width:26px;height:26px}
+  .uconfirm-box .uc-t{font-size:17px;font-weight:700;margin-bottom:6px}
+  .uconfirm-box .uc-d{font-size:13.5px;color:var(--mut);margin-bottom:20px;line-height:1.5}
+  .uconfirm-box .uc-act{display:flex;gap:10px}
+  .uconfirm-box .uc-act .btn{flex:1;justify-content:center}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="toolbar">
+  <div style="flex:1"></div>
+  <button type="button" class="addbtn" onclick="openUModal('add')"><i data-lucide="user-plus"></i> เพิ่มผู้ใช้</button>
+</div>
+
+<div class="panel">
+  <table>
+    <thead><tr><th>ผู้ใช้</th><th>ชื่อแสดงผล</th><th>บทบาท</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <div class="uname">
+            <span class="uava">
+              {% if row.u.profile.avatar %}<img src="{{ row.u.profile.avatar.url }}" alt="">
+              {% else %}{{ row.u.first_name|default:row.u.username|first|upper }}{% endif %}
+            </span>
+            <span><b>{{ row.u.username }}</b>{% if row.u.is_superuser %} <span class="badge ok">superuser</span>{% endif %}</span>
+          </div>
+        </td>
+        <td>{{ row.u.first_name|default:"—" }}</td>
+        <td><span class="pill stage">{{ row.role }}</span></td>
+        <td>{% if row.u.is_active %}<span class="badge ok">เปิดใช้งาน</span>{% else %}<span class="badge red">ปิด</span>{% endif %}</td>
+        <td><button type="button" class="act edit" title="แก้ไข" onclick="openUModal({{ row.u.pk }})"><i data-lucide="pencil"></i></button></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- โมดัลเพิ่มผู้ใช้ใหม่ -->
+<div class="umodal" id="um-add" onclick="if(event.target===this)closeUModal('add')">
+  <div class="umodal-box frm">
+    <div class="umodal-head">
+      <span class="uava"><i data-lucide="user-plus"></i></span>
+      <div>
+        <div class="uh-name">เพิ่มผู้ใช้ใหม่</div>
+        <div class="uh-sub">สร้างบัญชีและกำหนดบทบาท</div>
+      </div>
+      <button type="button" class="uh-x" onclick="closeUModal('add')"><i data-lucide="x"></i></button>
+    </div>
+
+    <form method="post" action="{% url 'user_create' %}">
+      {% csrf_token %}
+      <div class="frm-row">
+        <label for="acn">ชื่อผู้ใช้ (login)</label>
+        <input type="text" id="acn" name="username" autocomplete="off" required>
+      </div>
+      <div class="frm-row">
+        <label for="afn">ชื่อ-แสดงผล</label>
+        <input type="text" id="afn" name="first_name" autocomplete="off">
+      </div>
+      <div class="frm-row">
+        <label for="apw">รหัสผ่าน</label>
+        <input type="password" id="apw" name="password" autocomplete="new-password" required placeholder="••••••••">
+      </div>
+      <div class="frm-row">
+        <label for="aro">บทบาท</label>
+        <select id="aro" name="role">
+          {% for key, label in roles %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="umodal-act">
+        <button type="button" class="btn ghost" onclick="closeUModal('add')">ยกเลิก</button>
+        <button type="submit" class="btn go">เพิ่มผู้ใช้</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- โมดัลแก้ไขผู้ใช้ (หนึ่งอันต่อผู้ใช้) -->
+{% for row in rows %}
+<div class="umodal" id="um-{{ row.u.pk }}" onclick="if(event.target===this)closeUModal({{ row.u.pk }})">
+  <div class="umodal-box frm">
+    <div class="umodal-head">
+      <span class="uava">
+        {% if row.u.profile.avatar %}<img src="{{ row.u.profile.avatar.url }}" alt="">
+        {% else %}{{ row.u.first_name|default:row.u.username|first|upper }}{% endif %}
+      </span>
+      <div>
+        <div class="uh-name">{{ row.u.username }}</div>
+        <div class="uh-sub">แก้ไขข้อมูลผู้ใช้</div>
+      </div>
+      <button type="button" class="uh-x" onclick="closeUModal({{ row.u.pk }})"><i data-lucide="x"></i></button>
+    </div>
+
+    <form method="post" action="{% url 'user_edit' row.u.pk %}" onsubmit="return askConfirm(event, this)">
+      {% csrf_token %}
+
+      <div class="frm-row">
+        <label for="ufn-{{ row.u.pk }}">ชื่อ-แสดงผล</label>
+        <input type="text" id="ufn-{{ row.u.pk }}" name="first_name" value="{{ row.u.first_name }}" autocomplete="off">
+      </div>
+
+      <div class="frm-row">
+        <label for="urole-{{ row.u.pk }}">บทบาท</label>
+        <select id="urole-{{ row.u.pk }}" name="role" {% if row.u.is_superuser %}disabled{% endif %}>
+          {% for key, label in roles %}
+          <option value="{{ key }}" {% if key == row.role_key %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        {% if row.u.is_superuser %}<input type="hidden" name="role" value="{{ row.role_key }}">{% endif %}
+      </div>
+
+      <div class="frm-row">
+        <label for="upw-{{ row.u.pk }}">ตั้งรหัสผ่านใหม่ <span style="color:var(--mut);font-weight:400">(เว้นว่าง = ไม่เปลี่ยน)</span></label>
+        <input type="password" id="upw-{{ row.u.pk }}" name="new_password" autocomplete="new-password" placeholder="••••••••">
+      </div>
+
+      <!-- ปุ่มสไลด์สถานะอยู่ในฟอร์ม -->
+      <div class="frm-row sw-row">
+        <div class="sw-l">
+          <div class="sw-label">เปิดใช้งานบัญชี</div>
+          <div class="sw-hint">{% if row.lock %}บัญชีนี้ปิดใช้งานเองไม่ได้{% else %}ปิดเพื่อระงับการเข้าระบบชั่วคราว{% endif %}</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" name="is_active" {% if row.u.is_active %}checked{% endif %} {% if row.lock %}disabled{% endif %}>
+          <span class="sl"></span>
+        </label>
+        {% if row.lock %}<input type="hidden" name="is_active" value="on">{% endif %}
+      </div>
+
+      <div class="umodal-act">
+        <button type="button" class="btn ghost" onclick="closeUModal({{ row.u.pk }})">ยกเลิก</button>
+        <button type="submit" class="btn go">ยืนยัน</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+<!-- popup ถามยืนยันอีกชั้น -->
+<div class="uconfirm" id="uConfirm" onclick="if(event.target===this)closeConfirm()">
+  <div class="uconfirm-box">
+    <div class="uc-ic"><i data-lucide="save"></i></div>
+    <div class="uc-t">ยืนยันการบันทึก</div>
+    <div class="uc-d">ต้องการบันทึกการแก้ไขผู้ใช้นี้ใช่หรือไม่?</div>
+    <div class="uc-act">
+      <button type="button" class="btn ghost" onclick="closeConfirm()">ยกเลิก</button>
+      <button type="button" class="btn" onclick="doConfirm()">ยืนยัน</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openUModal(pk){
+    var m = document.getElementById('um-'+pk);
+    if(m){ m.classList.add('open'); document.body.style.overflow='hidden'; if(window.lucide) lucide.createIcons(); }
+  }
+  function closeUModal(pk){
+    var m = document.getElementById('um-'+pk);
+    if(m){ m.classList.remove('open'); document.body.style.overflow=''; }
+  }
+
+  // ถามยืนยันอีกชั้นก่อน submit จริง
+  var pendingForm = null;
+  function askConfirm(e, form){
+    e.preventDefault();
+    pendingForm = form;
+    var c = document.getElementById('uConfirm');
+    c.classList.add('open');
+    if(window.lucide) lucide.createIcons();
+    return false;
+  }
+  function closeConfirm(){
+    document.getElementById('uConfirm').classList.remove('open');
+    pendingForm = null;
+  }
+  function doConfirm(){
+    if(pendingForm){ var f = pendingForm; pendingForm = null; f.submit(); }
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      var c = document.getElementById('uConfirm');
+      if(c.classList.contains('open')){ closeConfirm(); return; }
+      document.querySelectorAll('.umodal.open').forEach(function(m){ m.classList.remove('open'); });
+      document.body.style.overflow = '';
+    }
+  });
+</script>
+{% endblock %}

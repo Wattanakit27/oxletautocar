@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}ตั้งค่าเว็บ · ตั้งค่า{% endblock %}
+{% block pagetitle %}ตั้งค่าเว็บ / โลโก้{% endblock %}
+
+{% block head_extra %}
+<style>
+  .ss-sec{display:flex;align-items:center;gap:9px;margin:22px 0 14px;font-weight:600;font-size:15px}
+  .ss-sec:first-child{margin-top:0}
+  .ss-sec .si{width:30px;height:30px;border-radius:9px;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .ss-sec .si svg{width:16px;height:16px}
+
+  /* อัปโหลดโลโก้ */
+  .ss-logo{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .ss-logo .pv{width:170px;height:90px;border-radius:12px;background:var(--field);flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line)}
+  .ss-logo .pv img{max-width:100%;max-height:100%;object-fit:contain}
+  .ss-logo .pv .ph{color:var(--mut);font-size:12px}
+  .ss-logo-act{flex:1;min-width:230px;display:flex;flex-direction:column;gap:9px}
+  .ss-up{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;background:var(--blue-soft);
+    color:var(--blue);font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:10px;cursor:pointer}
+  .ss-up:hover{filter:brightness(.97)}
+  .ss-up svg{width:16px;height:16px}
+  .ss-fname{font-size:12.5px;color:var(--mut)}
+  .ss-clear{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2);cursor:pointer}
+  .ss-clear input{width:16px;height:16px;accent-color:var(--red)}
+  .ss-hint{font-size:12px;color:var(--mut);line-height:1.5}
+
+  .ss-doc-note{display:flex;align-items:center;gap:8px;background:var(--blue-soft);color:var(--blue);
+    border-radius:11px;padding:10px 14px;font-size:12.5px;font-weight:500;margin-bottom:14px}
+  .ss-doc-note svg{width:16px;height:16px;flex-shrink:0}
+</style>
+{% endblock %}
+
+{% block content %}
+<form class="card frm" method="post" enctype="multipart/form-data" style="max-width:760px">
+  {% csrf_token %}
+
+  <!-- โลโก้ & ชื่อ -->
+  <div class="ss-sec"><span class="si"><i data-lucide="image"></i></span> โลโก้ &amp; ชื่อระบบ</div>
+
+  <div class="ss-logo" style="margin-bottom:16px">
+    <div class="pv">
+      {% if obj.logo %}<img id="logoPv" src="{{ obj.logo.url }}" alt="logo">
+      {% else %}<span class="ph" id="logoPh">ยังไม่มีโลโก้</span>{% endif %}
+    </div>
+    <div class="ss-logo-act">
+      <label class="ss-up" for="id_logo"><i data-lucide="upload"></i> เลือกไฟล์โลโก้</label>
+      <input type="file" name="logo" id="id_logo" accept="image/*" hidden onchange="onLogo(this)">
+      <div class="ss-fname" id="ssFname">{% if obj.logo %}ไฟล์ปัจจุบัน: {{ obj.logo.name }}{% else %}ยังไม่ได้เลือกไฟล์{% endif %}</div>
+      {% if obj.logo %}
+      <label class="ss-clear"><input type="checkbox" name="logo-clear"> ลบโลโก้ปัจจุบัน (กลับไปใช้โลโก้ตั้งต้น)</label>
+      {% endif %}
+      <div class="ss-hint">แนะนำไฟล์ PNG พื้นโปร่ง · ใช้ในแถบเมนู (sidebar), หน้า login และหัวเอกสารพิมพ์</div>
+      {% if form.logo.errors %}<div class="fld-err">{{ form.logo.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <label for="{{ form.site_name.id_for_label }}">{{ form.site_name.label }}</label>
+      {{ form.site_name }}{% if form.site_name.errors %}<div class="fld-err">{{ form.site_name.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.tagline.id_for_label }}">{{ form.tagline.label }}</label>
+      {{ form.tagline }}{% if form.tagline.errors %}<div class="fld-err">{{ form.tagline.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- ข้อมูลบริษัท -->
+  <div class="ss-sec"><span class="si"><i data-lucide="building-2"></i></span> ข้อมูลบริษัท</div>
+  <div class="ss-doc-note"><i data-lucide="file-text"></i> ใช้แสดงบนหัวเอกสารพิมพ์ (ใบสเปกรถ / ใบ สคบ.)</div>
+
+  <div class="grid2">
+    <div class="full">
+      <label for="{{ form.company_name.id_for_label }}">{{ form.company_name.label }}</label>
+      {{ form.company_name }}{% if form.company_name.errors %}<div class="fld-err">{{ form.company_name.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.address.id_for_label }}">{{ form.address.label }}</label>
+      {{ form.address }}{% if form.address.errors %}<div class="fld-err">{{ form.address.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+      {{ form.phone }}{% if form.phone.errors %}<div class="fld-err">{{ form.phone.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+      {{ form.email }}{% if form.email.errors %}<div class="fld-err">{{ form.email.errors.0 }}</div>{% endif %}
+    </div>
+    <div>
+      <label for="{{ form.tax_id.id_for_label }}">{{ form.tax_id.label }}</label>
+      {{ form.tax_id }}{% if form.tax_id.errors %}<div class="fld-err">{{ form.tax_id.errors.0 }}</div>{% endif %}
+    </div>
+    <div class="full">
+      <label for="{{ form.doc_footer.id_for_label }}">{{ form.doc_footer.label }}</label>
+      {{ form.doc_footer }}{% if form.doc_footer.errors %}<div class="fld-err">{{ form.doc_footer.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+    <a class="btn ghost" href="{% url 'settings_hub' %}">ยกเลิก</a>
+  </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function onLogo(inp){
+    var f = inp.files && inp.files[0];
+    if(!f) return;
+    var url = URL.createObjectURL(f);
+    var pv = document.getElementById('logoPv'), ph = document.getElementById('logoPh');
+    if(pv){ pv.src = url; }
+    else if(ph){ var img=document.createElement('img'); img.id='logoPv'; img.src=url; ph.parentNode.replaceChild(img, ph); }
+    var fn = document.getElementById('ssFname');
+    if(fn){ fn.textContent = 'เลือกไฟล์ใหม่: ' + f.name; }
+  }
+</script>
+{% endblock %}

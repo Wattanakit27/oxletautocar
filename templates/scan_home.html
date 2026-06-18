@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}สแกนรถ · Oxlet Auto{% endblock %}
+{% block pagetitle %}สแกนรถ{% endblock %}
+{% block content %}
+
+<div class="card" style="max-width:480px;margin:40px auto;text-align:center">
+  <div style="width:64px;height:64px;border-radius:16px;background:var(--blue-soft);color:var(--blue);
+              display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+    <i data-lucide="scan-line" style="width:30px;height:30px"></i>
+  </div>
+  <h2 style="margin:0 0 8px">สแกน QR ที่ตัวรถ</h2>
+  <p class="mut" style="line-height:1.6;margin:0">
+    ใช้กล้องมือถือสแกน QR Code ที่ติดอยู่กับรถ<br>
+    เพื่อเปิดหน้าอัปเดตสถานะรถคันนั้น
+  </p>
+</div>
+
+{% endblock %}

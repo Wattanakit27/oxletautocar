@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}ลูกค้า · Oxlet Auto{% endblock %}
+{% block pagetitle %}ลูกค้า{% endblock %}
+{% block content %}
+
+<div class="toolbar">
+  <div class="search">
+    <i data-lucide="search"></i>
+    <input type="text" id="q" placeholder="ค้นหาชื่อ / เบอร์โทร" onkeyup="filterRows()">
+  </div>
+  <button type="button" class="addbtn" onclick="openModal('addCust')"><i data-lucide="plus"></i> เพิ่มลูกค้า</button>
+</div>
+
+<div class="card">
+  <div class="sec-head" style="margin-top:0">ลูกค้าทั้งหมด ({{ total }})</div>
+  <table>
+    <thead><tr><th>ชื่อลูกค้า</th><th>เบอร์โทร</th><th>ที่อยู่</th><th>จอง/ซื้อ</th><th></th></tr></thead>
+    <tbody id="rows">
+      {% for r in rows %}
+      <tr data-s="{{ r.c.name|lower }} {{ r.c.phone }}">
+        <td><b>{{ r.c.name }}</b></td>
+        <td>{{ r.c.phone|default:"—" }}</td>
+        <td>{{ r.c.address|default:"—" }}</td>
+        <td>{% if r.n_sales %}<span class="badge ok">{{ r.n_sales }} ครั้ง</span>{% else %}—{% endif %}</td>
+        <td style="white-space:nowrap">
+          <a class="act edit" href="{% url 'customer_detail' r.c.pk %}" title="ดู"><i data-lucide="arrow-right"></i></a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty" style="padding:24px">ยังไม่มีลูกค้า</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- popup เพิ่มลูกค้า -->
+<div class="pmodal" id="addCust" onclick="if(event.target===this)closeModal('addCust')">
+  <div class="pmodal-box frm">
+    <div class="pmodal-head">
+      <span class="pm-ic"><i data-lucide="user-plus"></i></span>
+      <div>
+        <div class="pm-t">เพิ่มลูกค้า</div>
+        <div class="pm-sub">บันทึกข้อมูลลูกค้าใหม่</div>
+      </div>
+      <button type="button" class="pm-x" onclick="closeModal('addCust')"><i data-lucide="x"></i></button>
+    </div>
+    <form method="post" action="{% url 'customer_create' %}">
+      {% csrf_token %}
+      <div class="grid2">
+        <div>
+          <label for="{{ add_form.name.id_for_label }}">{{ add_form.name.label }}</label>
+          {{ add_form.name }}
+        </div>
+        <div>
+          <label for="{{ add_form.phone.id_for_label }}">{{ add_form.phone.label }}</label>
+          {{ add_form.phone }}
+        </div>
+        <div class="full">
+          <label for="{{ add_form.address.id_for_label }}">{{ add_form.address.label }}</label>
+          {{ add_form.address }}
+        </div>
+        <div class="full">
+          <label for="{{ add_form.note.id_for_label }}">{{ add_form.note.label }}</label>
+          {{ add_form.note }}
+        </div>
+      </div>
+      <div class="pmodal-act">
+        <button type="button" class="btn ghost" onclick="closeModal('addCust')">ยกเลิก</button>
+        <button type="submit" class="btn go">บันทึก</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  function filterRows(){
+    var q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("#rows tr").forEach(function(tr){
+      var s = tr.getAttribute("data-s") || "";
+      tr.style.display = (!q || s.indexOf(q) > -1) ? "" : "none";
+    });
+  }
+</script>
+{% endblock %}

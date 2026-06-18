@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ cust.name }} · ลูกค้า{% endblock %}
+{% block pagetitle %}ลูกค้า · {{ cust.name }}{% endblock %}
+{% block head_extra %}
+<style>
+  .sbadge{display:inline-flex;align-items:center;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:600}
+  .sbadge.ok{background:var(--ok-soft);color:var(--ok)} .sbadge.amber{background:var(--amber-soft);color:var(--amber)}
+  .sbadge.red{background:var(--red-soft);color:var(--red)} .sbadge.blue{background:var(--blue-soft);color:var(--blue)}
+  .sbadge.mut{background:var(--soft-2);color:var(--mut)}
+</style>
+{% endblock %}
+{% block content %}
+
+{% if confirm_delete %}
+<div class="card" style="border-color:var(--red);margin-bottom:18px">
+  <div class="sec-head" style="margin-top:0;color:var(--red)">ยืนยันลบลูกค้า "{{ cust.name }}"?</div>
+  <div class="mut" style="font-size:13px">ใบจอง/ขายเดิมจะไม่ถูกลบ (แค่ตัดการอ้างอิงลูกค้า)</div>
+  <div class="form-actions">
+    <form method="post" action="{% url 'customer_delete' cust.pk %}">{% csrf_token %}
+      <button class="btn danger"><i data-lucide="trash-2"></i> ลบ</button></form>
+    <a class="btn ghost" href="{% url 'customer_detail' cust.pk %}">ยกเลิก</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
+
+  <!-- ข้อมูลลูกค้า -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div class="sec-head" style="margin-top:0">ข้อมูลลูกค้า</div>
+      <div style="white-space:nowrap">
+        <a class="act edit" href="{% url 'customer_edit' cust.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+        <a class="act" href="{% url 'customer_delete' cust.pk %}" style="background:var(--red-soft);color:var(--red)" title="ลบ"><i data-lucide="trash-2"></i></a>
+      </div>
+    </div>
+    <div style="font-size:20px;font-weight:600">{{ cust.name }}</div>
+    <div class="grid" style="gap:10px;margin-top:14px">
+      <div><div class="mut" style="font-size:12px">เบอร์โทร</div>{{ cust.phone|default:"—" }}</div>
+      <div><div class="mut" style="font-size:12px">ที่อยู่</div>{{ cust.address|default:"—" }}</div>
+      {% if cust.note %}<div><div class="mut" style="font-size:12px">หมายเหตุ</div>{{ cust.note }}</div>{% endif %}
+    </div>
+  </div>
+
+  <!-- ประวัติการจอง/ซื้อ -->
+  <div class="card">
+    <div class="sec-head" style="margin-top:0">ประวัติการจอง/ซื้อ ({{ sales|length }})</div>
+    <table>
+      <thead><tr><th>รถ</th><th>สถานะ</th>{% if can_view_finance %}<th>ราคาขาย</th>{% endif %}<th>วันที่</th></tr></thead>
+      <tbody>
+        {% for s in sales %}
+        <tr>
+          <td><a href="{% url 'car_detail' s.car.code %}" style="color:var(--blue);font-weight:600">{{ s.car.code }}</a>
+              · {{ s.car.brand }} {{ s.car.model }}</td>
+          <td><span class="sbadge {{ s.status_color }}">{{ s.status_name }}</span></td>
+          {% if can_view_finance %}<td>{% if s.price_final %}{{ s.price_final|floatformat:0|intcomma }}{% else %}—{% endif %}</td>{% endif %}
+          <td>{{ s.created_at|date:"d/m/y" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="empty" style="padding:24px">ยังไม่มีประวัติ</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

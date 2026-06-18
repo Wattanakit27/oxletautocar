@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}โปรไฟล์ของฉัน · Oxlet Auto{% endblock %}
+{% block pagetitle %}โปรไฟล์ของฉัน{% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.css">
+<script src="https://unpkg.com/cropperjs@1.6.2/dist/cropper.min.js"></script>
+<style>
+  .pf-wrap{background:var(--panel);border:none;border-radius:20px;
+           box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg);max-width:1040px;overflow:hidden}
+  /* ===== ครอปรูปโปรไฟล์ ===== */
+  .crop-modal{position:fixed;inset:0;z-index:1500;display:none;align-items:center;justify-content:center;
+    padding:20px;background:rgba(20,20,40,.55)}
+  .crop-modal.open{display:flex}
+  .crop-box{background:var(--panel);border-radius:20px;width:100%;max-width:440px;overflow:hidden;
+    box-shadow:0 24px 60px rgba(20,20,50,.3);display:flex;flex-direction:column}
+  .crop-head{padding:16px 20px;border-bottom:1px solid var(--line);font-weight:600;font-size:16px}
+  .crop-area{background:#15151c;height:min(56vh,380px)}
+  .crop-area img{max-width:100%;display:block}
+  .crop-hint{padding:11px 20px 0;font-size:12.5px;color:var(--mut)}
+  .crop-foot{display:flex;gap:10px;padding:16px 20px;border-top:1px solid var(--line)}
+  .crop-foot button{flex:1;border-radius:12px;padding:13px;font-weight:600;font-size:15px;cursor:pointer;
+    border:none;font-family:inherit}
+  .crop-cancel{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+  .crop-go{background:var(--blue);color:#fff}
+  /* กรอบครอปวงกลม (ให้ตรงกับ avatar กลม) */
+  .crop-area .cropper-view-box,.crop-area .cropper-face{border-radius:50%}
+  /* แท็บ */
+  .pf-tabs{display:flex;gap:28px;padding:6px 30px 0;border-bottom:1px solid var(--line)}
+  .pf-tab{padding:16px 2px;font-size:15px;font-weight:600;color:var(--mut);cursor:pointer;
+          border-bottom:2px solid transparent;margin-bottom:-1px;background:none;border-top:none;border-left:none;border-right:none}
+  .pf-tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+  /* เนื้อหา */
+  .pf-pane{display:none;padding:30px}
+  .pf-pane.on{display:block}
+  .pf-grid{display:grid;grid-template-columns:auto 1fr;gap:28px 40px;align-items:start}
+  /* avatar */
+  .pf-avwrap{position:relative;width:130px;justify-self:center}
+  .pf-av{width:130px;height:130px;border-radius:50%;object-fit:cover;display:block;
+         background:linear-gradient(135deg,#a98bff,#6c4cf1);color:#fff}
+  .pf-av[hidden]{display:none}
+  .pf-av-ph{display:flex;align-items:center;justify-content:center}
+  .pf-av-ph svg{width:54px;height:54px}
+  .pf-cam{position:absolute;right:6px;bottom:6px;width:36px;height:36px;border-radius:50%;
+          background:var(--blue);color:#fff;border:3px solid var(--panel);cursor:pointer;
+          display:flex;align-items:center;justify-content:center}
+  .pf-cam svg{width:16px;height:16px}
+  /* ฟอร์ม */
+  .pf-fields{display:grid;grid-template-columns:repeat(2,1fr);gap:20px 32px}
+  .pf-fld{display:flex;flex-direction:column}
+  .pf-fld.full{grid-column:1/-1}
+  .pf-fld label{font-size:14.5px;font-weight:500;color:var(--ink);margin-bottom:9px}
+  .pf-fld input{padding:13px 16px;border:1px solid var(--line);border-radius:13px;background:var(--panel);
+                font-size:14px;color:var(--ink-2)}
+  .pf-fld input:focus{border-color:var(--blue);outline:none}
+  .pf-fld input[readonly]{background:var(--soft);color:var(--mut);cursor:default}
+  .pf-fld .fld-err{color:var(--red);font-size:12px;margin-top:5px}
+  .pf-hint{font-size:12.5px;color:var(--mut);margin:-6px 0 10px}
+  .pf-foot{display:flex;justify-content:flex-end;margin-top:30px}
+  .pf-save{background:var(--blue);color:#fff;border:none;border-radius:13px;
+           padding:13px 46px;font-size:15px;font-weight:600;cursor:pointer}
+  .pf-save:hover{filter:brightness(1.05)}
+  .pf-soon{padding:60px 0;text-align:center;color:var(--mut)}
+  .pf-soon svg{width:46px;height:46px;margin-bottom:12px}
+  @media(max-width:760px){
+    .pf-grid{grid-template-columns:1fr;gap:22px}
+    .pf-fields{grid-template-columns:1fr}
+    .pf-tabs{gap:18px;padding:6px 16px 0;overflow-x:auto}
+    .pf-pane{padding:22px 16px}
+    .pf-foot{justify-content:stretch}.pf-save{flex:1}
+  }
+</style>
+
+<div class="pf-wrap">
+  <div class="pf-tabs">
+    <button class="pf-tab" data-pane="profile" onclick="pfTab('profile')">แก้ไขโปรไฟล์</button>
+    <button class="pf-tab" data-pane="prefs" onclick="pfTab('prefs')">การตั้งค่า</button>
+    <button class="pf-tab" data-pane="security" onclick="pfTab('security')">ความปลอดภัย</button>
+  </div>
+
+  <!-- ===== แท็บ: แก้ไขโปรไฟล์ ===== -->
+  <div class="pf-pane" data-pane="profile">
+    <form method="post" enctype="multipart/form-data" action="{% url 'my_profile' %}">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="profile">
+      <div class="pf-grid">
+        <!-- avatar -->
+        <div class="pf-avwrap">
+          {% if target.profile.avatar %}
+          <img id="pfAvImg" class="pf-av" src="{{ target.profile.avatar.url }}" alt="รูปโปรไฟล์">
+          {% else %}
+          <div id="pfAvPh" class="pf-av pf-av-ph"><i data-lucide="user"></i></div>
+          <img id="pfAvImg" class="pf-av" src="" alt="" hidden>
+          {% endif %}
+          <button type="button" class="pf-cam" onclick="document.getElementById('pfAvFile').click()" title="เปลี่ยนรูป">
+            <i data-lucide="pencil"></i>
+          </button>
+          <input type="file" id="pfAvFile" name="avatar" accept="image/*" hidden onchange="openCropper(this)">
+          {% if form.avatar.errors %}<div class="fld-err" style="text-align:center;margin-top:8px">{{ form.avatar.errors.0 }}</div>{% endif %}
+        </div>
+
+        <!-- fields -->
+        <div class="pf-fields">
+          <div class="pf-fld">
+            <label for="{{ form.first_name.id_for_label }}">ชื่อ-แสดงผล</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<div class="fld-err">{{ form.first_name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="pf-fld">
+            <label>ชื่อผู้ใช้ (login)</label>
+            <input type="text" value="{{ target.username }}" readonly>
+          </div>
+          <div class="pf-fld">
+            <label for="{{ form.email.id_for_label }}">อีเมล</label>
+            {{ form.email }}
+            {% if form.email.errors %}<div class="fld-err">{{ form.email.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="pf-fld">
+            <label>บทบาท</label>
+            <input type="text" value="{{ role_name }}" readonly>
+          </div>
+          <div class="pf-fld">
+            <label for="{{ form.phone.id_for_label }}">เบอร์โทร</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<div class="fld-err">{{ form.phone.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="pf-fld">
+            <label for="{{ form.address.id_for_label }}">ที่อยู่</label>
+            {{ form.address }}
+            {% if form.address.errors %}<div class="fld-err">{{ form.address.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+      <div class="pf-foot"><button type="submit" class="pf-save">บันทึก</button></div>
+    </form>
+  </div>
+
+  <!-- ===== แท็บ: การตั้งค่า (placeholder) ===== -->
+  <div class="pf-pane" data-pane="prefs">
+    <div class="pf-soon">
+      <i data-lucide="sliders-horizontal"></i>
+      <div>การตั้งค่าส่วนตัว — เร็ว ๆ นี้</div>
+    </div>
+  </div>
+
+  <!-- ===== แท็บ: ความปลอดภัย (เปลี่ยนรหัสผ่าน) ===== -->
+  <div class="pf-pane" data-pane="security">
+    <form method="post" action="{% url 'my_profile' %}" style="max-width:560px">
+      {% csrf_token %}
+      <input type="hidden" name="form_type" value="password">
+      <p class="pf-hint">เปลี่ยนรหัสผ่านสำหรับเข้าสู่ระบบ — ต้องยืนยันรหัสผ่านปัจจุบัน</p>
+      {% if pw_form.non_field_errors %}<div class="fld-err" style="margin-bottom:12px">{{ pw_form.non_field_errors }}</div>{% endif %}
+      <div class="pf-fields" style="grid-template-columns:1fr">
+        <div class="pf-fld">
+          <label for="{{ pw_form.current_password.id_for_label }}">รหัสผ่านปัจจุบัน</label>
+          {{ pw_form.current_password }}
+          {% if pw_form.current_password.errors %}<div class="fld-err">{{ pw_form.current_password.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="pf-fld">
+          <label for="{{ pw_form.new_password.id_for_label }}">รหัสผ่านใหม่</label>
+          {{ pw_form.new_password }}
+          {% if pw_form.new_password.errors %}<div class="fld-err">{{ pw_form.new_password.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="pf-fld">
+          <label for="{{ pw_form.confirm_password.id_for_label }}">ยืนยันรหัสผ่านใหม่</label>
+          {{ pw_form.confirm_password }}
+          {% if pw_form.confirm_password.errors %}<div class="fld-err">{{ pw_form.confirm_password.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="pf-foot"><button type="submit" class="pf-save">เปลี่ยนรหัสผ่าน</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- ครอปรูปโปรไฟล์ -->
+<div class="crop-modal" id="cropModal">
+  <div class="crop-box">
+    <div class="crop-head">เลือกพื้นที่รูปโปรไฟล์</div>
+    <div class="crop-area"><img id="cropImg" alt=""></div>
+    <div class="crop-hint">ลากเพื่อเลื่อน · เลื่อนล้อ/หุบนิ้วเพื่อซูม · ลากมุมกรอบเพื่อปรับขนาด</div>
+    <div class="crop-foot">
+      <button type="button" class="crop-cancel" onclick="cancelCrop()">ยกเลิก</button>
+      <button type="button" class="crop-go" onclick="confirmCrop()">ใช้รูปนี้</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function pfTab(name){
+    document.querySelectorAll('.pf-tab').forEach(function(t){ t.classList.toggle('on', t.dataset.pane === name); });
+    document.querySelectorAll('.pf-pane').forEach(function(p){ p.classList.toggle('on', p.dataset.pane === name); });
+    try{ history.replaceState(null, '', '#' + name); }catch(e){}
+  }
+  // ===== ครอปรูปโปรไฟล์ =====
+  var cropper = null;
+  function openCropper(input){
+    if(!input.files || !input.files[0]) return;
+    var img = document.getElementById('cropImg');
+    img.src = URL.createObjectURL(input.files[0]);
+    document.getElementById('cropModal').classList.add('open');
+    if(cropper){ cropper.destroy(); cropper = null; }
+    cropper = new Cropper(img, {
+      aspectRatio: 1, viewMode: 1, dragMode: 'move',
+      autoCropArea: 1, background: false, responsive: true,
+      cropBoxResizable: true, cropBoxMovable: true, toggleDragModeOnDblclick: false
+    });
+  }
+  function closeCropModal(){
+    document.getElementById('cropModal').classList.remove('open');
+    if(cropper){ cropper.destroy(); cropper = null; }
+  }
+  function cancelCrop(){
+    closeCropModal();
+    document.getElementById('pfAvFile').value = '';   // ให้เลือกไฟล์เดิมซ้ำได้
+  }
+  function confirmCrop(){
+    if(!cropper) return;
+    var canvas = cropper.getCroppedCanvas({width:512, height:512, imageSmoothingQuality:'high'});
+    canvas.toBlob(function(blob){
+      if(!blob) return;
+      var file = new File([blob], 'avatar.jpg', {type:'image/jpeg'});
+      var dt = new DataTransfer(); dt.items.add(file);
+      document.getElementById('pfAvFile').files = dt.files;     // ใส่รูปที่ครอปแล้วลงฟอร์ม
+      // อัปเดตพรีวิว avatar
+      var url = URL.createObjectURL(blob);
+      var img = document.getElementById('pfAvImg');
+      var ph  = document.getElementById('pfAvPh');
+      if(img){ img.src = url; img.hidden = false; }
+      if(ph){ ph.style.display = 'none'; }
+      closeCropModal();
+    }, 'image/jpeg', 0.9);
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && document.getElementById('cropModal').classList.contains('open')) cancelCrop();
+  });
+  // เปิดแท็บตาม #hash หรือ active_tab จาก server (ตอนฟอร์ม error)
+  (function(){
+    var h = (location.hash || '').replace('#','');
+    var start = (h === 'prefs' || h === 'security' || h === 'profile') ? h : '{{ active_tab }}';
+    pfTab(start || 'profile');
+    if(window.lucide) lucide.createIcons();
+  })();
+</script>
+{% endblock %}

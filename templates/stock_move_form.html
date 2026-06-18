@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{% if kind == "in" %}รับเข้า{% else %}เบิก/จ่าย{% endif %} · {{ part.name }}{% endblock %}
+{% block pagetitle %}{% if kind == "in" %}รับอะไหล่เข้า{% else %}เบิก/จ่ายอะไหล่{% endif %}{% endblock %}
+{% block content %}
+
+<form class="card frm" method="post">
+  {% csrf_token %}
+  <div class="sec-head" style="margin-top:0">{{ part.name }} · คงเหลือ {{ part.stock }} {{ part.unit }}</div>
+  <div class="grid2">
+    <div>
+      <label for="{{ form.qty.id_for_label }}">{{ form.qty.label }} ({{ part.unit }})</label>
+      {{ form.qty }}{% if form.qty.errors %}<div class="fld-err">{{ form.qty.errors.0 }}</div>{% endif %}
+    </div>
+    {% if kind == "out" %}
+    <div>
+      <label for="{{ form.car.id_for_label }}">{{ form.car.label }}</label>
+      {{ form.car }}{% if form.car.errors %}<div class="fld-err">{{ form.car.errors.0 }}</div>{% endif %}
+    </div>
+    {% endif %}
+    <div class="full">
+      <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+      {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+    </div>
+  </div>
+  <div class="form-actions">
+    <button type="submit" class="btn">
+      <i data-lucide="{% if kind == 'in' %}arrow-down-to-line{% else %}arrow-up-from-line{% endif %}"></i>
+      {% if kind == "in" %}รับเข้า{% else %}เบิก/จ่าย{% endif %}
+    </button>
+    <a class="btn ghost" href="{% url 'part_detail' part.pk %}">ยกเลิก</a>
+  </div>
+</form>
+
+{% endblock %}

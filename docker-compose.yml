@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-oxlet}
+      POSTGRES_USER: ${DB_USER:-oxlet}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-oxlet}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-oxlet} -d ${DB_NAME:-oxlet}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - media:/app/media
+      - staticfiles:/app/staticfiles
+
+volumes:
+  pgdata:
+  media:
+  staticfiles:

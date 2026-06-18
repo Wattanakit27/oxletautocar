@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}งานส่งซ่อม · Oxlet Auto{% endblock %}
+{% block pagetitle %}งานส่งซ่อมอู่นอก{% endblock %}
+{% block head_extra %}
+<style>
+  .sbadge{display:inline-flex;align-items:center;padding:3px 11px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+  /* มือถือ: กันคอลัมน์อัดกันจนข้อความตกบรรทัด */
+  .card table.sub-tbl{min-width:720px}
+  .sub-tbl td,.sub-tbl th{white-space:nowrap}
+  .sub-tbl td .mut{white-space:normal}
+  .sbadge.ok{background:var(--ok-soft);color:var(--ok)} .sbadge.amber{background:var(--amber-soft);color:var(--amber)}
+  .sbadge.red{background:var(--red-soft);color:var(--red)} .sbadge.blue{background:var(--blue-soft);color:var(--blue)}
+  .sbadge.mut{background:var(--soft-2);color:var(--mut)}
+  .due-over{color:var(--red);font-weight:600}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="kpis" style="grid-template-columns:repeat(3,1fr)">
+  <div class="kpi"><div class="lab">งานทั้งหมด</div><div class="val">{{ total }}</div></div>
+  <div class="kpi"><div class="lab">กำลังดำเนินการ</div><div class="val">{{ open_count }}</div></div>
+  <div class="kpi"><div class="lab">เกินกำหนด</div><div class="val {% if overdue %}red{% endif %}">{{ overdue }}</div></div>
+</div>
+
+<div class="toolbar">
+  <form id="filterForm" method="get" style="display:flex;gap:10px;flex:1">
+    <select name="status" class="stage-sel" onchange="document.getElementById('filterForm').submit()">
+      <option value="">— ทุกสถานะ —</option>
+      {% for k, n, c in statuses %}
+      <option value="{{ k }}" {% if cur_status == k %}selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <button type="button" class="addbtn" onclick="openModal('addSublet')"><i data-lucide="plus"></i> ส่งซ่อมใหม่</button>
+</div>
+
+<div class="card">
+  <table class="sub-tbl">
+    <thead><tr><th>รถ</th><th>ร้าน/อู่</th><th>ประเภท</th><th>สถานะ</th><th>กำหนดเสร็จ</th><th>ค่าซ่อม</th><th></th></tr></thead>
+    <tbody>
+      {% for j in jobs %}
+      <tr>
+        <td><a href="{% url 'car_detail' j.car.code %}" style="color:var(--blue);font-weight:600">{{ j.car.code }}</a>
+            · {{ j.car.brand }} {{ j.car.model }}</td>
+        <td>{{ j.shop|default:"—" }}</td>
+        <td>{{ j.get_job_type_display }}{% if j.detail %}<div class="mut" style="font-size:12px">{{ j.detail }}</div>{% endif %}</td>
+        <td><span class="sbadge {{ j.status_color }}">{{ j.status_name }}</span></td>
+        <td class="{% if j.overdue %}due-over{% endif %}">
+          {% if j.due_date %}{{ j.due_date|date:"d/m/y" }}{% if j.overdue %} <i data-lucide="alert-triangle" style="width:14px;height:14px;vertical-align:-2px"></i>{% endif %}{% else %}—{% endif %}</td>
+        <td>{{ j.cost|floatformat:0|intcomma }}</td>
+        <td style="white-space:nowrap">
+          <a class="act edit" href="{% url 'sublet_edit' j.pk %}" title="แก้ไข"><i data-lucide="pencil"></i></a>
+          <form method="post" action="{% url 'sublet_delete' j.pk %}" style="display:inline"
+                onsubmit="return confirm('ลบงานส่งซ่อมนี้? (ค่าใช้จ่ายที่ผูกจะถูกลบด้วย)')">
+            {% csrf_token %}
+            <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                    title="ลบ"><i data-lucide="trash-2"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="7" class="empty" style="padding:24px">ยังไม่มีงานส่งซ่อม</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- popup ส่งซ่อมใหม่ -->
+<div class="pmodal" id="addSublet" onclick="if(event.target===this)closeModal('addSublet')">
+  <div class="pmodal-box frm" style="max-width:620px">
+    <div class="pmodal-head">
+      <span class="pm-ic"><i data-lucide="wrench"></i></span>
+      <div>
+        <div class="pm-t">ส่งซ่อมใหม่</div>
+        <div class="pm-sub">บันทึกงานส่งซ่อมอู่นอก</div>
+      </div>
+      <button type="button" class="pm-x" onclick="closeModal('addSublet')"><i data-lucide="x"></i></button>
+    </div>
+    <form method="post" action="{% url 'sublet_create' %}">
+      {% csrf_token %}
+      <div class="grid2">
+        <div>
+          <label for="{{ add_form.car.id_for_label }}">{{ add_form.car.label }}</label>
+          {{ add_form.car }}
+        </div>
+        <div>
+          <label for="{{ add_form.shop.id_for_label }}">{{ add_form.shop.label }}</label>
+          {{ add_form.shop }}
+        </div>
+        <div>
+          <label for="{{ add_form.job_type.id_for_label }}">{{ add_form.job_type.label }}</label>
+          {{ add_form.job_type }}
+        </div>
+        <div>
+          <label for="{{ add_form.status.id_for_label }}">{{ add_form.status.label }}</label>
+          {{ add_form.status }}
+        </div>
+        <div class="full">
+          <label for="{{ add_form.detail.id_for_label }}">{{ add_form.detail.label }}</label>
+          {{ add_form.detail }}
+        </div>
+        <div>
+          <label for="{{ add_form.sent_date.id_for_label }}">{{ add_form.sent_date.label }}</label>
+          {{ add_form.sent_date }}
+        </div>
+        <div>
+          <label for="{{ add_form.due_date.id_for_label }}">{{ add_form.due_date.label }}</label>
+          {{ add_form.due_date }}
+        </div>
+        <div>
+          <label for="{{ add_form.returned_date.id_for_label }}">{{ add_form.returned_date.label }}</label>
+          {{ add_form.returned_date }}
+        </div>
+        <div>
+          <label for="{{ add_form.cost.id_for_label }}">{{ add_form.cost.label }}</label>
+          {{ add_form.cost }}
+        </div>
+        <div class="full">
+          <label for="{{ add_form.note.id_for_label }}">{{ add_form.note.label }}</label>
+          {{ add_form.note }}
+        </div>
+      </div>
+      <div class="mut" style="font-size:12px;margin-top:10px">
+        <i data-lucide="info" style="width:14px;height:14px;vertical-align:-2px"></i>
+        เมื่อสถานะ = "รับกลับแล้ว" และมีค่าซ่อม ระบบจะบันทึกเป็นค่าใช้จ่าย (อู่นอก) ของรถให้อัตโนมัติ
+      </div>
+      <div class="pmodal-act">
+        <button type="button" class="btn ghost" onclick="closeModal('addSublet')">ยกเลิก</button>
+        <button type="submit" class="btn go">บันทึก</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% endblock %}

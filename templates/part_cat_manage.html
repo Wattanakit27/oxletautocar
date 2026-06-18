@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}หมวดหมู่อะไหล่ · คลังอะไหล่{% endblock %}
+{% block pagetitle %}หมวดหมู่อะไหล่{% endblock %}
+{% block content %}
+
+<div class="grid" style="grid-template-columns:1fr 2fr;align-items:start">
+
+  <!-- เพิ่มหมวดหมู่ -->
+  <form class="card frm" method="post">
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="sec-head" style="margin-top:0">เพิ่มหมวดหมู่</div>
+    <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+    {{ form.name }}{% if form.name.errors %}<div class="fld-err">{{ form.name.errors.0 }}</div>{% endif %}
+    <div class="form-actions">
+      <button type="submit" class="btn"><i data-lucide="plus"></i> เพิ่ม</button>
+      {% if next %}<a class="btn ghost" href="{{ next }}">กลับฟอร์มอะไหล่</a>{% endif %}
+    </div>
+  </form>
+
+  <!-- รายการหมวดหมู่ -->
+  <div class="card">
+    <div class="sec-head" style="margin-top:0">หมวดหมู่ทั้งหมด ({{ cats|length }})</div>
+    <table>
+      <thead><tr><th>ชื่อหมวดหมู่</th><th>จำนวนอะไหล่</th><th></th></tr></thead>
+      <tbody>
+        {% for c in cats %}
+        <tr>
+          <td><b>{{ c.name }}</b></td>
+          <td>{{ c.parts.count }}</td>
+          <td style="white-space:nowrap">
+            <form method="post" action="{% url 'part_cat_delete' c.pk %}" style="display:inline"
+                  onsubmit="return confirm('ลบหมวดหมู่นี้? (อะไหล่ในหมวดนี้จะไม่ถูกลบ แค่ตัดหมวด)')">
+              {% csrf_token %}
+              <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                      title="ลบ"><i data-lucide="trash-2"></i></button>
+            </form>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="empty" style="padding:24px">ยังไม่มีหมวดหมู่</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

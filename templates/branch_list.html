@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}สาขา · ตั้งค่า{% endblock %}
+{% block pagetitle %}สาขา{% endblock %}
+
+{% block head_extra %}
+<style>
+  button.act{border:none;cursor:pointer;font-family:inherit}
+
+  /* slide toggle */
+  .switch{position:relative;display:inline-block;width:46px;height:25px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .switch .sl{position:absolute;inset:0;background:var(--soft-2);border-radius:999px;transition:.18s;cursor:pointer}
+  .switch .sl::before{content:"";position:absolute;width:19px;height:19px;left:3px;top:3px;background:#fff;
+    border-radius:50%;transition:.18s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch input:checked + .sl{background:var(--ok)}
+  .switch input:checked + .sl::before{transform:translateX(21px)}
+
+  /* modal */
+  .umodal{position:fixed;inset:0;background:rgba(20,20,25,.45);z-index:1500;display:none;
+    align-items:flex-start;justify-content:center;padding:38px 16px;overflow:auto}
+  .umodal.open{display:flex}
+  .umodal-box{background:var(--panel);border-radius:18px;width:100%;max-width:440px;padding:22px 22px 20px;
+    box-shadow:0 24px 64px rgba(0,0,0,.32);animation:umPop .16s ease}
+  @keyframes umPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .umodal-head{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  .umodal-head .um-ic{width:44px;height:44px;border-radius:12px;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .umodal-head .um-ic svg{width:22px;height:22px}
+  .umodal-head .uh-name{font-size:16px;font-weight:700;line-height:1.1}
+  .umodal-head .uh-sub{font-size:12.5px;color:var(--mut)}
+  .umodal-head .uh-x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--soft);color:var(--mut);display:flex;align-items:center;justify-content:center}
+  .umodal-head .uh-x:hover{background:var(--soft-2);color:var(--ink)}
+  .umodal .frm-row{margin-bottom:13px}
+  .umodal input[readonly]{background:var(--soft);color:var(--mut);cursor:default}
+  .sw-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--field)}
+  .sw-row .sw-label{font-size:14px;font-weight:600}
+  .sw-row .sw-hint{font-size:12px;color:var(--mut);margin-top:2px}
+  .sw-row .sw-l{flex:1;min-width:0}
+  .umodal-act{display:flex;gap:10px;margin-top:20px}
+  .umodal-act .btn{justify-content:center}
+  .umodal-act .btn.ghost{flex:1}
+  .umodal-act .btn.go{flex:1.7}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+    <div class="sec-head" style="margin:0"><i data-lucide="git-fork"></i> สาขา ({{ branches|length }})</div>
+    <button type="button" class="btn" style="padding:8px 14px" onclick="openBModal('add')"><i data-lucide="plus"></i> เพิ่มสาขา</button>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:9px;background:var(--blue-soft);border:1px solid #cfe0ff;
+              border-radius:11px;padding:11px 14px;color:var(--blue);font-weight:500;font-size:13px;margin-bottom:14px">
+    <i data-lucide="info" style="width:17px;height:17px;flex-shrink:0"></i>
+    <span>รหัสสาขา (prefix) ใช้สร้างรหัสรถ เช่น <b>CB-0001</b> — เปลี่ยน/ลบไม่ได้ถ้ามีรถใช้แล้ว (จะปิดใช้งานแทน)</span>
+  </div>
+
+  <table>
+    <thead><tr><th>รหัส (prefix)</th><th>ชื่อสาขา</th><th>จำนวนรถ</th><th>สถานะ</th><th></th></tr></thead>
+    <tbody>
+      {% for b in branches %}
+      <tr>
+        <td><span class="pill" style="font-weight:600">{{ b.code }}</span></td>
+        <td><b>{{ b.name }}</b></td>
+        <td>{{ b.car_count }}</td>
+        <td>{% if b.active %}<span class="badge ok">เปิดใช้งาน</span>{% else %}<span class="badge red">ปิด</span>{% endif %}</td>
+        <td style="white-space:nowrap">
+          <button type="button" class="act edit" title="แก้ไข" onclick="openBModal({{ b.pk }})"><i data-lucide="pencil"></i></button>
+          <form method="post" action="{% url 'branch_delete' b.pk %}" style="display:inline"
+                onsubmit="return confirm('{% if b.car_count %}สาขานี้มีรถ {{ b.car_count }} คัน — จะปิดใช้งานแทนการลบ ตกลงไหม?{% else %}ลบสาขานี้?{% endif %}')">
+            {% csrf_token %}
+            <button class="act" style="background:var(--red-soft);color:var(--red);border:none;cursor:pointer"
+                    title="{% if b.car_count %}ปิดใช้งาน{% else %}ลบ{% endif %}"><i data-lucide="trash-2"></i></button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="empty" style="padding:24px">ยังไม่มีสาขา</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- โมดัลเพิ่มสาขา -->
+<div class="umodal" id="bm-add" onclick="if(event.target===this)closeBModal('add')">
+  <div class="umodal-box frm">
+    <div class="umodal-head">
+      <span class="um-ic"><i data-lucide="git-fork"></i></span>
+      <div>
+        <div class="uh-name">เพิ่มสาขาใหม่</div>
+        <div class="uh-sub">กำหนดรหัส prefix และชื่อสาขา</div>
+      </div>
+      <button type="button" class="uh-x" onclick="closeBModal('add')"><i data-lucide="x"></i></button>
+    </div>
+    <form method="post" action="{% url 'branch_create' %}">
+      {% csrf_token %}
+      <div class="frm-row">
+        <label for="bc-code">รหัสสาขา (prefix)</label>
+        <input type="text" id="bc-code" name="code" placeholder="เช่น CB, SP, BK" style="text-transform:uppercase" autocomplete="off" required>
+      </div>
+      <div class="frm-row">
+        <label for="bc-name">ชื่อสาขา</label>
+        <input type="text" id="bc-name" name="name" autocomplete="off" required>
+      </div>
+      <div class="frm-row sw-row">
+        <div class="sw-l">
+          <div class="sw-label">เปิดใช้งานสาขา</div>
+          <div class="sw-hint">ปิดเพื่อไม่ให้เลือกสาขานี้ตอนเพิ่มรถ</div>
+        </div>
+        <label class="switch"><input type="checkbox" name="active" checked><span class="sl"></span></label>
+      </div>
+      <div class="umodal-act">
+        <button type="button" class="btn ghost" onclick="closeBModal('add')">ยกเลิก</button>
+        <button type="submit" class="btn go">เพิ่มสาขา</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- โมดัลแก้ไขสาขา (หนึ่งอันต่อสาขา) -->
+{% for b in branches %}
+<div class="umodal" id="bm-{{ b.pk }}" onclick="if(event.target===this)closeBModal({{ b.pk }})">
+  <div class="umodal-box frm">
+    <div class="umodal-head">
+      <span class="um-ic"><i data-lucide="git-fork"></i></span>
+      <div>
+        <div class="uh-name">แก้ไขสาขา · {{ b.code }}</div>
+        <div class="uh-sub">{{ b.car_count }} คันใช้รหัสสาขานี้</div>
+      </div>
+      <button type="button" class="uh-x" onclick="closeBModal({{ b.pk }})"><i data-lucide="x"></i></button>
+    </div>
+    <form method="post" action="{% url 'branch_edit' b.pk %}">
+      {% csrf_token %}
+      <div class="frm-row">
+        <label for="be-code-{{ b.pk }}">รหัสสาขา (prefix) <span style="color:var(--mut);font-weight:400">— เปลี่ยนไม่ได้</span></label>
+        <input type="text" id="be-code-{{ b.pk }}" value="{{ b.code }}" readonly>
+      </div>
+      <div class="frm-row">
+        <label for="be-name-{{ b.pk }}">ชื่อสาขา</label>
+        <input type="text" id="be-name-{{ b.pk }}" name="name" value="{{ b.name }}" autocomplete="off" required>
+      </div>
+      <div class="frm-row sw-row">
+        <div class="sw-l">
+          <div class="sw-label">เปิดใช้งานสาขา</div>
+          <div class="sw-hint">ปิดเพื่อไม่ให้เลือกสาขานี้ตอนเพิ่มรถ</div>
+        </div>
+        <label class="switch"><input type="checkbox" name="active" {% if b.active %}checked{% endif %}><span class="sl"></span></label>
+      </div>
+      <div class="umodal-act">
+        <button type="button" class="btn ghost" onclick="closeBModal({{ b.pk }})">ยกเลิก</button>
+        <button type="submit" class="btn go">บันทึก</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openBModal(id){
+    var m = document.getElementById('bm-'+id);
+    if(m){ m.classList.add('open'); document.body.style.overflow='hidden'; if(window.lucide) lucide.createIcons(); }
+  }
+  function closeBModal(id){
+    var m = document.getElementById('bm-'+id);
+    if(m){ m.classList.remove('open'); document.body.style.overflow=''; }
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.key==='Escape'){ document.querySelectorAll('.umodal.open').forEach(function(m){ m.classList.remove('open'); }); document.body.style.overflow=''; }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}พิมพ์ QR ติดรถ · Oxlet Auto{% endblock %}
+{% block pagetitle %}พิมพ์ QR ติดรถ{% endblock %}
+
+{% block head_extra %}
+<style>
+  .qp-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+  .qp-filters{display:flex;flex-wrap:wrap;gap:12px;flex:1;min-width:0}
+  .qp-ff{display:flex;flex-direction:column;gap:4px}
+  .qp-ff label{font-size:12px;color:var(--mut);font-weight:600}
+  .qp-ff select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);
+    font-size:13.5px;color:var(--ink);font-family:inherit;min-width:130px}
+  .qp-clear a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);font-weight:600;align-self:flex-end;padding-bottom:8px}
+  .qp-clear a:hover{color:var(--red)}
+  .qp-clear svg{width:14px;height:14px}
+
+  .qp-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .qp-selall{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
+  .qp-count{color:var(--mut);font-size:13px}
+  .qp-print{margin-left:auto}
+  .qp-print:disabled{opacity:.5;cursor:not-allowed}
+
+  .qp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+  .qp-card{display:flex;align-items:center;gap:12px;background:var(--panel);border:1.5px solid var(--line);
+    border-radius:14px;padding:12px 14px;cursor:pointer;transition:.12s;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+  .qp-card:hover{border-color:var(--tab-line)}
+  .qp-card.on{border-color:var(--blue);background:var(--blue-soft)}
+  .qp-card input{width:19px;height:19px;flex-shrink:0;accent-color:var(--blue)}
+  .qp-thumb{width:50px;height:38px;border-radius:8px;overflow:hidden;flex-shrink:0;background:var(--panel);
+    display:flex;align-items:center;justify-content:center}
+  .qp-thumb img{width:100%;height:100%;object-fit:contain}
+  .qp-thumb svg{width:20px;height:20px;color:var(--mut)}
+  .qp-info{min-width:0}
+  .qp-code{font-weight:700;color:var(--blue);font-size:13.5px}
+  .qp-name{font-size:13px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .qp-empty{padding:40px;text-align:center;color:var(--mut)}
+
+  /* ===== popup แผ่นพิมพ์ QR ===== */
+  .qm-modal{position:fixed;inset:0;background:rgba(20,20,25,.5);z-index:1500;display:none;
+    align-items:flex-start;justify-content:center;padding:30px 16px;overflow:auto}
+  .qm-modal.open{display:flex}
+  .qm-box{background:#fff;color:#1b1b1d;border-radius:16px;width:100%;max-width:760px;overflow:hidden;
+    box-shadow:0 24px 64px rgba(0,0,0,.35);animation:umPop .16s ease}
+  @keyframes umPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .qm-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #ececec;position:sticky;top:0;background:#fff}
+  .qm-head b{font-size:15px}
+  .qm-head .sp{flex:1}
+  .qm-head button{font-family:inherit;font-size:14px;font-weight:600;border:none;border-radius:10px;cursor:pointer}
+  .qm-head .qm-print{background:var(--blue);color:#fff;padding:9px 16px;display:inline-flex;align-items:center;gap:6px}
+  .qm-head .qm-x{background:#f0f0f0;color:#555;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+  .qm-head .qm-sel{font-family:inherit;font-size:13px;font-weight:600;border:1px solid #ddd;border-radius:9px;
+    padding:8px 10px;background:#fff;color:#333;cursor:pointer}
+  .qm-grid{display:grid;grid-template-columns:repeat(var(--qcols,2),1fr);gap:10px;padding:16px}
+  .qm-cell{border:1px dashed #b9b9bf;border-radius:10px;padding:12px 8px 10px;text-align:center;background:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;break-inside:avoid}
+  .qm-cell .qm-logo{height:18px;object-fit:contain;opacity:.9}
+  .qm-cell .qm-qr{width:100%;max-width:140px;aspect-ratio:1;object-fit:contain}
+  .qm-cell .qm-code{font-weight:700;font-size:16px}
+  .qm-cell .qm-cname{font-size:11.5px;color:#555;line-height:1.3;min-height:1.3em}
+  .qm-cell .qm-plate{font-size:11px;color:#777}
+
+  /* พิมพ์: โชว์เฉพาะแผ่น QR ในป๊อปอัป */
+  @media print{
+    @page{margin:8mm}
+    body *{visibility:hidden}
+    .qm-modal, .qm-modal *{visibility:visible}
+    .qm-modal{position:absolute;inset:0;display:block !important;background:#fff;padding:0;overflow:visible}
+    .qm-box{box-shadow:none;max-width:none;border-radius:0}
+    .qm-head{display:none}
+    .qm-grid{padding:0;gap:4mm;grid-template-columns:repeat(var(--qcols,2),1fr)}
+    .qm-cell{height:var(--qcell,130mm);padding:4mm}
+    .qm-cell .qm-qr{max-width:74%;max-height:60%}
+    .qm-cell .qm-code{font-size:18px}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="card">
+  <!-- ตัวกรอง -->
+  <form method="get" class="qp-bar">
+    <div class="qp-filters">
+      <div class="qp-ff">
+        <label>สาขา</label>
+        <select name="branch" onchange="this.form.submit()">
+          <option value="">ทั้งหมด</option>
+          {% for k, n in branch_choices %}<option value="{{ k }}" {% if cur_branch == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="qp-ff">
+        <label>สเตป</label>
+        <select name="stage" onchange="this.form.submit()">
+          <option value="">ทั้งหมด</option>
+          {% for k, n, i in stage_choices %}<option value="{{ k }}" {% if cur_stage == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="qp-ff">
+        <label>ประเภท</label>
+        <select name="category" onchange="this.form.submit()">
+          <option value="">ทั้งหมด</option>
+          {% for k, n in category_choices %}{% if k %}<option value="{{ k }}" {% if cur_category == k %}selected{% endif %}>{{ n }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      {% if n_filter %}<div class="qp-clear"><a href="{% url 'qr_print' %}"><i data-lucide="x"></i> ล้างตัวกรอง</a></div>{% endif %}
+    </div>
+  </form>
+
+  <!-- เลือกทั้งหมด + พิมพ์ -->
+  <div class="qp-tools">
+    <label class="qp-selall"><input type="checkbox" id="selAll" onchange="toggleAll(this)"> เลือกทั้งหมด</label>
+    <span class="qp-count" id="selCount">เลือกแล้ว 0 / {{ cars|length }} คัน</span>
+    <button type="button" class="btn qp-print" id="printBtn" disabled onclick="openSheet()"><i data-lucide="printer"></i> พิมพ์ QR ที่เลือก</button>
+  </div>
+
+  {% if cars %}
+  <div class="qp-grid">
+    {% for c in cars %}
+    <label class="qp-card" data-card>
+      <input type="checkbox" name="code" value="{{ c.code }}"
+             data-qr="{% url 'qr_png' c.code %}"
+             data-name="{{ c.brand }} {{ c.model }} {{ c.year }}"
+             data-plate="{{ c.plate|default:'ไม่มีทะเบียน' }}"
+             onchange="onPick()">
+      <span class="qp-thumb">
+        {% if c.cover %}<img src="{{ c.cover.url }}" alt="">{% else %}<i data-lucide="car"></i>{% endif %}
+      </span>
+      <span class="qp-info">
+        <span class="qp-code">{{ c.code }}</span>
+        <span class="qp-name">{{ c.brand }} {{ c.model }} · {{ c.plate|default:"ไม่มีทะเบียน" }}</span>
+      </span>
+    </label>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="qp-empty">ไม่พบรถตามตัวกรอง</div>
+  {% endif %}
+</div>
+
+<!-- popup แผ่นพิมพ์ QR -->
+<div class="qm-modal" id="qrModal" onclick="if(event.target===this)closeSheet()">
+  <div class="qm-box">
+    <div class="qm-head">
+      <b>แผ่น QR (<span id="qmCount">0</span> คัน)</b>
+      <select class="qm-sel" id="qmLayout" onchange="setLayout(this.value)" title="ขนาด/จำนวนต่อแผ่น A4">
+        <option value="1|250mm">1 ต่อแผ่น (เต็มแผ่น)</option>
+        <option value="1|128mm">2 ต่อแผ่น (ครึ่งแผ่น)</option>
+        <option value="2|128mm" selected>4 ต่อแผ่น (¼ แผ่น)</option>
+        <option value="2|86mm">6 ต่อแผ่น</option>
+        <option value="3|86mm">9 ต่อแผ่น</option>
+        <option value="3|64mm">12 ต่อแผ่น</option>
+      </select>
+      <span class="sp"></span>
+      <button type="button" class="qm-print" onclick="window.print()"><i data-lucide="printer"></i> พิมพ์</button>
+      <button type="button" class="qm-x" onclick="closeSheet()"><i data-lucide="x"></i></button>
+    </div>
+    <div class="qm-grid" id="qrSheetGrid"></div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var SITE_LOGO = "{% if site.logo %}{{ site.logo.url }}{% endif %}";
+
+  function boxes(){ return Array.prototype.slice.call(document.querySelectorAll('.qp-grid input[name="code"]')); }
+  function onPick(){
+    var bs = boxes();
+    var n = bs.filter(function(b){ return b.checked; }).length;
+    document.getElementById('selCount').textContent = 'เลือกแล้ว ' + n + ' / ' + bs.length + ' คัน';
+    document.getElementById('printBtn').disabled = (n === 0);
+    document.getElementById('selAll').checked = (n > 0 && n === bs.length);
+    bs.forEach(function(b){ b.closest('[data-card]').classList.toggle('on', b.checked); });
+  }
+  function toggleAll(el){
+    boxes().forEach(function(b){ b.checked = el.checked; });
+    onPick();
+  }
+
+  function cell(code, qr, name, plate){
+    var c = document.createElement('div'); c.className = 'qm-cell';
+    if(SITE_LOGO){ var lg = document.createElement('img'); lg.className='qm-logo'; lg.src=SITE_LOGO; c.appendChild(lg); }
+    var img = document.createElement('img'); img.className='qm-qr'; img.src=qr; img.alt='QR '+code; c.appendChild(img);
+    var cd = document.createElement('div'); cd.className='qm-code'; cd.textContent=code; c.appendChild(cd);
+    var nm = document.createElement('div'); nm.className='qm-cname'; nm.textContent=name; c.appendChild(nm);
+    var pl = document.createElement('div'); pl.className='qm-plate'; pl.textContent=plate; c.appendChild(pl);
+    return c;
+  }
+  function openSheet(){
+    var picked = boxes().filter(function(b){ return b.checked; });
+    if(!picked.length) return;
+    var grid = document.getElementById('qrSheetGrid');
+    grid.innerHTML = '';
+    picked.forEach(function(b){
+      grid.appendChild(cell(b.value, b.dataset.qr, b.dataset.name || '', b.dataset.plate || ''));
+    });
+    document.getElementById('qmCount').textContent = picked.length;
+    setLayout(document.getElementById('qmLayout').value);
+    document.getElementById('qrModal').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if(window.lucide) lucide.createIcons();
+  }
+  function setLayout(val){
+    var parts = (val || '2|128mm').split('|');
+    var grid = document.getElementById('qrSheetGrid');
+    grid.style.setProperty('--qcols', parts[0]);
+    grid.style.setProperty('--qcell', parts[1]);
+  }
+  function closeSheet(){
+    document.getElementById('qrModal').classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') closeSheet();
+  });
+
+  onPick();
+</script>
+{% endblock %}

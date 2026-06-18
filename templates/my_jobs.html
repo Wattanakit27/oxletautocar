@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+{% block title %}งานของฉัน · Oxlet Auto{% endblock %}
+{% block pagetitle %}งานของฉัน · {{ role_label }}{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* ===== ตัวกรองสเตจ ===== */
+  .my-stages{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .my-stages .ms-lab{font-size:13px;font-weight:600;color:var(--mut)}
+  .stage-filter{position:relative;display:inline-flex;align-items:center}
+  .stage-filter select{appearance:none;-webkit-appearance:none;background:var(--blue-soft);color:var(--blue);
+        border:1px solid #d9d0fb;border-radius:999px;padding:9px 38px 9px 16px;font-weight:600;font-size:14px;
+        font-family:inherit;cursor:pointer;outline:none;min-width:170px}
+  .stage-filter select:focus{border-color:var(--blue)}
+  .stage-filter .chev{position:absolute;right:14px;pointer-events:none;color:var(--blue);display:flex}
+  .stage-filter .chev svg{width:16px;height:16px}
+
+  /* ===== หัวข้อรายการ + ตัวนับ ===== */
+  .jobs-head{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
+  .jobs-head .jh-t{font-size:15px;font-weight:600}
+  .jobs-head .jh-n{background:var(--blue);color:#fff;font-size:12px;font-weight:600;
+                   border-radius:999px;padding:2px 11px}
+
+  /* ===== กริดการ์ดงาน ===== */
+  .jobs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+  .job{display:flex;flex-direction:column;gap:12px;background:var(--panel);border:none;
+       border-radius:16px;padding:16px;box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg);
+       transition:transform .12s,box-shadow .12s;cursor:pointer;min-width:0}
+  .job:hover{transform:translateY(-2px);box-shadow:0 6px 16px var(--shadow),0 18px 40px var(--shadow-lg)}
+  .job-top{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+  .job .j-stage{display:inline-flex;align-items:center;gap:6px;background:var(--blue-soft);color:var(--blue);
+                padding:6px 12px;border-radius:999px;font-weight:600;font-size:13px;min-width:0}
+  .job .j-stage span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .job .j-stage .stage-ic{width:15px;height:15px;flex-shrink:0}
+  .j-days{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
+          font-weight:600;font-size:12.5px;white-space:nowrap;flex-shrink:0}
+  .j-days svg{width:13px;height:13px}
+  .j-days.ok{background:var(--ok-soft);color:var(--ok)}
+  .j-days.amber{background:var(--amber-soft);color:var(--amber)}
+  .j-days.red{background:var(--red-soft);color:var(--red)}
+  .job-body{display:flex;align-items:center;gap:13px;min-width:0}
+  .j-thumb{width:58px;height:46px;border-radius:11px;flex-shrink:0;overflow:hidden;
+           background:var(--panel);display:flex;align-items:center;justify-content:center}
+  .j-thumb img{width:100%;height:100%;object-fit:cover}
+  .j-thumb svg{width:22px;height:22px;color:var(--mut)}
+  .j-info{min-width:0;flex:1}
+  .j-code{font-size:12px;font-weight:600;color:var(--blue);letter-spacing:.02em}
+  .j-name{font-size:15px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .j-name .yr{color:var(--mut);font-weight:500}
+  .j-plate{display:flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);font-weight:500;margin-top:2px;
+           white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .j-plate svg{width:13px;height:13px;flex-shrink:0}
+  .j-open{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--blue);color:#fff;
+          border-radius:11px;padding:11px;font-weight:600;font-size:14px;margin-top:auto}
+  .j-open svg{width:18px;height:18px}
+  .job:hover .j-open{background:#5b3ee0}
+
+  /* ===== ว่าง ===== */
+  .jobs-empty{text-align:center;padding:48px 20px;background:var(--panel);border:1px dashed var(--line);
+              border-radius:16px;color:var(--mut)}
+  .jobs-empty .e-ic{width:60px;height:60px;border-radius:50%;background:var(--ok-soft);color:var(--ok);
+                    display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+  .jobs-empty .e-ic svg{width:28px;height:28px}
+  .jobs-empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
+
+  /* ===== ปุ่มสแกนลอย (FAB) มุมขวาล่าง ===== */
+  .fab{position:fixed;right:22px;bottom:22px;z-index:120;width:60px;height:60px;border-radius:50%;
+       border:none;cursor:pointer;background:linear-gradient(135deg,#6c4cf1,#8b6cff);color:#fff;
+       display:flex;align-items:center;justify-content:center;
+       box-shadow:0 10px 26px rgba(108,76,241,.45);transition:transform .14s,box-shadow .14s}
+  .fab:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(108,76,241,.55)}
+  .fab:active{transform:scale(.94)}
+  .fab svg{width:26px;height:26px}
+
+  /* ===== กล้องสแกนเต็มจอ ===== */
+  .scan-modal{display:none;position:fixed;inset:0;z-index:2000;background:#000;overflow:hidden;
+    touch-action:manipulation;-webkit-user-select:none;user-select:none}
+  .scan-modal *{touch-action:manipulation}
+  .scan-modal.open{display:block}
+  #reader{position:absolute;inset:0;width:100%;height:100%}
+  #reader video{width:100%!important;height:100%!important;object-fit:cover!important}
+  /* ซ่อน UI/กรอบ default ของ html5-qrcode (เราวาดเอง) */
+  #reader img,#reader__dashboard,#qr-shaded-region,#reader__scan_region>img{display:none!important}
+  #reader canvas{display:none!important}
+
+  /* ฉากมืดรอบ ๆ + แถบบน/ล่าง */
+  .sc-top{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;align-items:center;justify-content:space-between;
+    gap:12px;padding:max(16px,env(safe-area-inset-top)) 16px 22px;
+    background:linear-gradient(180deg,rgba(0,0,0,.55),transparent)}
+  .sc-title{color:#fff;font-weight:600;font-size:17px;flex:1;text-align:center}
+  .sc-btn{width:46px;height:46px;border-radius:50%;border:none;cursor:pointer;flex-shrink:0;
+    background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+    color:#fff;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+  .sc-btn:active{transform:scale(.93)}
+  .sc-btn svg{width:21px;height:21px}
+  .sc-btn.on{background:#fff;color:#f0a500}
+
+  /* กรอบสแกน + มุม + เส้นเลเซอร์ */
+  .sc-frame{position:absolute;top:50%;left:50%;transform:translate(-50%,-54%);
+    width:min(72vw,300px);aspect-ratio:1;z-index:5;pointer-events:none}
+  .sc-corner{position:absolute;width:36px;height:36px;border:4px solid #5b9dff}
+  .sc-corner.tl{top:0;left:0;border-right:none;border-bottom:none;border-top-left-radius:16px}
+  .sc-corner.tr{top:0;right:0;border-left:none;border-bottom:none;border-top-right-radius:16px}
+  .sc-corner.bl{bottom:0;left:0;border-right:none;border-top:none;border-bottom-left-radius:16px}
+  .sc-corner.br{bottom:0;right:0;border-left:none;border-top:none;border-bottom-right-radius:16px}
+  .sc-laser{position:absolute;left:10px;right:10px;height:3px;border-radius:3px;top:6%;
+    background:linear-gradient(90deg,transparent,#5b9dff 25%,#9ec5ff 50%,#5b9dff 75%,transparent);
+    box-shadow:0 0 14px 2px rgba(91,157,255,.8);animation:scanmove 2.4s ease-in-out infinite}
+  @keyframes scanmove{0%{top:6%}50%{top:88%}100%{top:6%}}
+  .sc-hint{position:absolute;left:0;right:0;top:calc(50% + min(40vw,168px));z-index:5;text-align:center;
+    color:rgba(255,255,255,.9);font-size:14px;font-weight:500;padding:0 30px}
+
+  /* ปุ่มกรอกเลขด้านล่าง */
+  .sc-bottom{position:absolute;left:0;right:0;bottom:0;z-index:6;
+    padding:24px 18px calc(22px + env(safe-area-inset-bottom));
+    background:linear-gradient(0deg,rgba(0,0,0,.6),transparent)}
+  .sc-type{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;
+    background:rgba(255,255,255,.16);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:17px;
+    font-weight:600;font-size:15px;cursor:pointer;font-family:inherit}
+  .sc-type:active{background:rgba(255,255,255,.28)}
+  .sc-type svg{width:19px;height:19px}
+  .sc-err{position:absolute;left:18px;right:18px;top:calc(50% + min(40vw,168px) + 30px);z-index:6;
+    text-align:center;color:#ffd1cd;font-size:13px;font-weight:600}
+
+  /* ===== popup กรอกรหัสรถ (liquid glass) ===== */
+  .sc-entry{display:none;position:absolute;inset:0;z-index:10;align-items:center;justify-content:center;
+    padding:24px;background:rgba(0,0,0,.45)}
+  .sc-entry.open{display:flex}
+  .sc-entry-box{width:100%;max-width:360px;border-radius:28px;padding:26px 22px 22px;
+    background:rgba(255,255,255,.14);
+    -webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);
+    border:1px solid rgba(255,255,255,.28);
+    box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.4);
+    animation:scPop .22s cubic-bezier(.2,.9,.3,1.2)}
+  .sc-entry h3{margin:0 0 6px;text-align:center;color:#fff;font-size:19px;font-weight:600}
+  .sc-entry p{margin:0 0 18px;text-align:center;color:rgba(255,255,255,.72);font-size:13px}
+  .sc-entry input{width:100%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);
+    border-radius:16px;padding:16px;color:#fff;font-size:19px;font-weight:600;text-align:center;
+    letter-spacing:.07em;font-family:inherit;outline:none;text-transform:uppercase;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  .sc-entry input::placeholder{color:rgba(255,255,255,.4);letter-spacing:normal;text-transform:none;font-weight:500}
+  .sc-entry input:focus{border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.22)}
+  .sc-entry-act{display:flex;gap:11px;margin-top:18px}
+  .sc-entry-act button{flex:1;border-radius:999px;padding:15px;font-weight:600;font-size:15px;
+    cursor:pointer;font-family:inherit;color:#fff;
+    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);transition:background .15s}
+  .sc-entry-cancel{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.26)}
+  .sc-entry-cancel:active{background:rgba(255,255,255,.24)}
+  .sc-entry-go{background:rgba(139,108,255,.36);border:1px solid rgba(168,143,255,.55)}
+  .sc-entry-go:active{background:rgba(139,108,255,.5)}
+  @keyframes scPop{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}}
+
+  @media(max-width:860px){
+    .jobs{grid-template-columns:1fr}
+    .fab{right:16px;bottom:16px}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- ตัวกรองสเตป -->
+<div class="my-stages">
+  <span class="ms-lab">สเตปที่คุณดูแล:</span>
+  <form method="get" id="stageFilter" class="stage-filter">
+    <select name="stage" onchange="document.getElementById('stageFilter').submit()">
+      <option value="">ทุกสเตป</option>
+      {% for k, n, i in my_stages %}
+      <option value="{{ k }}" {% if stage_sel == k %}selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+    <span class="chev"><i data-lucide="chevron-down"></i></span>
+  </form>
+</div>
+
+<!-- หัวข้อ -->
+<div class="jobs-head">
+  <span class="jh-t">รถที่รอในสเตปของคุณ</span>
+  {% if cars %}<span class="jh-n">{{ cars|length }}</span>{% endif %}
+</div>
+
+<!-- การ์ดงาน -->
+{% if cars %}
+<div class="jobs">
+  {% for c in cars %}
+  <a class="job" href="{% url 'scan' c.code %}">
+    <div class="job-top">
+      <span class="j-stage"><i data-lucide="{{ c.stage_icon }}" class="stage-ic"></i> <span>{{ c.stage_name }}</span></span>
+      <span class="j-days {{ c.flag }}"><i data-lucide="clock"></i> {{ c.days_in_stage }} วัน</span>
+    </div>
+    <div class="job-body">
+      <div class="j-thumb">
+        {% if c.cover %}<img src="{{ c.cover.url }}" alt="">{% else %}<i data-lucide="car"></i>{% endif %}
+      </div>
+      <div class="j-info">
+        <div class="j-code">{{ c.code }}</div>
+        <div class="j-name">{{ c.brand }} {{ c.model }} <span class="yr">{{ c.year }}</span></div>
+        <div class="j-plate"><i data-lucide="rectangle-horizontal"></i> {{ c.plate|default:"ไม่มีทะเบียน" }}</div>
+      </div>
+    </div>
+    <div class="j-open"><i data-lucide="scan-line"></i> เปิดงาน</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="jobs-empty">
+  <div class="e-ic"><i data-lucide="check"></i></div>
+  <b>ไม่มีรถค้างในสเตปของคุณ</b>
+  เคลียร์งานหมดแล้ว — กดปุ่มสแกนมุมขวาล่างเมื่อมีรถคันใหม่เข้ามา
+</div>
+{% endif %}
+
+<!-- ปุ่มสแกนลอย -->
+<button class="fab" onclick="openScanner()" aria-label="สแกน QR"><i data-lucide="scan-line"></i></button>
+
+<!-- กล้องสแกนเต็มจอ -->
+<div class="scan-modal" id="scanModal">
+  <div id="reader"></div>
+
+  <div class="sc-top">
+    <button class="sc-btn" onclick="closeScanner()" aria-label="ย้อนกลับ"><i data-lucide="arrow-left"></i></button>
+    <div class="sc-title">สแกน QR ที่ตัวรถ</div>
+    <button class="sc-btn" id="torchBtn" onclick="toggleTorch()" aria-label="แฟลช"><i data-lucide="zap"></i></button>
+  </div>
+
+  <div class="sc-frame">
+    <span class="sc-corner tl"></span><span class="sc-corner tr"></span>
+    <span class="sc-corner bl"></span><span class="sc-corner br"></span>
+    <span class="sc-laser"></span>
+  </div>
+  <div class="sc-hint">เล็งกล้องไปที่ QR Code บนตัวรถ</div>
+  <div class="sc-err" id="scanErr"></div>
+
+  <div class="sc-bottom">
+    <button class="sc-type" onclick="manualEntry()"><i data-lucide="keyboard"></i> กรอกรหัสรถเอง</button>
+  </div>
+
+  <!-- popup กรอกรหัส -->
+  <div class="sc-entry" id="scEntry">
+    <div class="sc-entry-box">
+      <h3>กรอกรหัสรถ</h3>
+      <p>พิมพ์รหัสที่ติดอยู่บนตัวรถ เช่น CB-0001</p>
+      <input type="text" id="scEntryInput" placeholder="เช่น CB-0001" autocomplete="off"
+             autocapitalize="characters" spellcheck="false" enterkeyhint="go">
+      <div class="sc-entry-act">
+        <button type="button" class="sc-entry-cancel" onclick="closeEntry()">ยกเลิก</button>
+        <button type="button" class="sc-entry-go" onclick="submitEntry()">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  var scanner = null, scanning = false, torchOn = false;
+
+  function showErr(msg){ var e = document.getElementById("scanErr"); if(e) e.textContent = msg || ""; }
+
+  function openScanner(){
+    document.getElementById("scanModal").classList.add("open");
+    document.body.style.overflow = "hidden";
+    torchOn = false;
+    var tb = document.getElementById("torchBtn"); if(tb) tb.classList.remove("on");
+    showErr("");
+    scanner = new Html5Qrcode("reader", {verbose:false});
+    scanning = true;
+    // qrbox = สี่เหลี่ยมกลางจอ (ให้ตรงกับกรอบที่วาด)
+    var box = Math.round(Math.min(window.innerWidth * 0.72, 300));
+    scanner.start(
+      {facingMode:"environment"},
+      {fps:10, qrbox:{width:box, height:box}, aspectRatio:window.innerHeight/window.innerWidth},
+      onScan, function(){}
+    ).catch(function(){
+      showErr("เปิดกล้องไม่ได้ — ต้องใช้ HTTPS และอนุญาตกล้อง");
+    });
+  }
+
+  function onScan(decoded){
+    stopScanner();
+    // QR เก็บ URL เต็มของหน้าสแกน -> ไปที่นั่น; ถ้าเป็นแค่รหัส -> เติม path
+    var url = String(decoded || "").trim();
+    if(/^https?:\/\//i.test(url)){ window.location.href = url; }
+    else { window.location.href = "/scan/" + encodeURIComponent(url) + "/"; }
+  }
+
+  function toggleTorch(){
+    if(!scanner || !scanning) return;
+    torchOn = !torchOn;
+    scanner.applyVideoConstraints({advanced:[{torch:torchOn}]}).then(function(){
+      var tb = document.getElementById("torchBtn"); if(tb) tb.classList.toggle("on", torchOn);
+    }).catch(function(){
+      torchOn = false;
+      showErr("อุปกรณ์นี้ไม่รองรับแฟลช");
+      setTimeout(function(){ showErr(""); }, 2000);
+    });
+  }
+
+  function manualEntry(){
+    var box = document.getElementById("scEntry");
+    var inp = document.getElementById("scEntryInput");
+    box.classList.add("open");
+    inp.value = "";
+    setTimeout(function(){ inp.focus(); }, 50);
+  }
+  function closeEntry(){
+    document.getElementById("scEntry").classList.remove("open");
+  }
+  function submitEntry(){
+    var v = (document.getElementById("scEntryInput").value || "").trim().toUpperCase();
+    if(!v) return;
+    window.location.href = "/scan/" + encodeURIComponent(v) + "/";
+  }
+  // auto-uppercase + Enter เพื่อไป
+  (function(){
+    var inp = document.getElementById("scEntryInput");
+    if(!inp) return;
+    inp.addEventListener("input", function(){ inp.value = inp.value.toUpperCase(); });
+    inp.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); submitEntry(); } });
+  })();
+
+  function closeScanner(){
+    stopScanner();
+    document.getElementById("scanModal").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+  function stopScanner(){
+    if(scanner && scanning){ scanner.stop().then(function(){ scanner.clear(); }).catch(function(){}); scanning = false; }
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key !== "Escape") return;
+    var entry = document.getElementById("scEntry");
+    if(entry && entry.classList.contains("open")){ closeEntry(); }
+    else if(scanning){ closeScanner(); }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,682 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}แก้ไข {{ car.code }}{% else %}เพิ่มรถใหม่{% endif %} · Oxlet Auto{% endblock %}
+{% block pagetitle %}{% if mode == "edit" %}แก้ไขข้อมูลรถ · {{ car.code }}{% else %}เพิ่มรถใหม่{% endif %}{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* ===== layout: สแต็กการ์ดเต็มกว้าง + แถวคู่สมดุล ===== */
+  .cf-stack{display:flex;flex-direction:column;gap:18px;max-width:1180px}
+  .cf-row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
+  .card-h{font-size:16px;font-weight:600;margin:0 0 14px}
+  .card-h.mt{margin-top:0}
+  /* ส่วนหัว: รูป+เช็กลิสต์ (ซ้าย) | ข้อมูลรถ (ขวา) ในการ์ดเดียว */
+  .hero-grid{display:grid;grid-template-columns:minmax(280px,330px) 1fr;gap:26px;align-items:start}
+  .hero-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:14px}
+  .hero-equip{border-top:1px solid var(--line);padding-top:16px;margin-top:2px}
+  .hero-equip .card-h{font-size:14px;margin-bottom:12px}
+  .equip-grid.one{grid-template-columns:1fr;gap:12px}
+  @media(max-width:860px){.hero-grid{grid-template-columns:1fr}.hero-side{position:static}}
+
+  /* ===== การ์ดรูป (hero ขนาดพอดี) ===== */
+  .photo-card{padding:14px}
+  .hero-wrap{position:relative}
+  .photo-drop{position:relative;width:100%;aspect-ratio:4/3;max-height:300px;min-height:200px;
+    border-radius:14px;overflow:hidden;background:var(--panel);border:none;padding:10px;
+    display:flex;align-items:center;justify-content:center}
+  .photo-drop img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block;border-radius:6px}
+  .photo-ph{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mut);padding:16px;text-align:center}
+  .photo-ph svg{width:42px;height:42px;stroke-width:1.5;color:var(--blue)}
+  .photo-ph span{font-weight:600;color:var(--ink-2);font-size:14px}
+  .photo-ph small{font-size:12px}
+
+  /* ป้ายลอยบนรูป */
+  .ph-overlay{position:absolute;inset:0;pointer-events:none;padding:12px;
+    display:flex;flex-direction:column;justify-content:space-between}
+  .ph-row{display:flex;gap:7px;flex-wrap:wrap}
+  /* ป้ายลอยบนรูป — พื้นขาวเสมอ (ลอยบนรูปรถ) จึงใช้ตัวอักษรเข้มคงที่ทั้ง 2 ธีม */
+  .ph-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(4px);border-radius:999px;padding:5px 11px;font-weight:600;font-size:12px;
+    color:#241f33;box-shadow:0 2px 8px rgba(40,60,100,.12)}
+  .ph-chip svg{width:14px;height:14px;color:#6c4cf1}
+  .ph-chip[hidden]{display:none}
+  .ph-price{align-self:flex-end;background:rgba(255,255,255,.95);backdrop-filter:blur(4px);
+    border-radius:12px;padding:7px 13px;text-align:right;box-shadow:0 4px 14px rgba(40,60,100,.15)}
+  .ph-price .amt{font-size:19px;font-weight:600;color:#241f33;line-height:1.1}
+  .ph-price .lab{font-size:11px;color:#7a7689;font-weight:500}
+
+  /* ลูกศรเลื่อนรูป */
+  .hero-nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border:none;
+    background:rgba(255,255,255,.92);border-radius:50%;cursor:pointer;color:var(--blue);z-index:3;
+    display:flex;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(40,60,100,.18)}
+  .hero-nav svg{width:22px;height:22px;stroke-width:3}
+  .hero-nav.prev{left:10px}
+  .hero-nav.next{right:10px}
+  .hero-nav:hover{background:var(--panel)}
+  .hero-nav[hidden]{display:none}
+
+  /* แถบรูปย่อย */
+  .thumbs{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+  .thumb-item{position:relative;width:76px;height:58px;border-radius:9px;overflow:hidden;cursor:pointer;
+    border:1px solid var(--line);background:var(--soft)}
+  .thumb-item img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb-item.active{outline:2px solid var(--blue);outline-offset:0}
+  .thumb-item.is-cover::after{content:"ปก";position:absolute;left:4px;bottom:4px;background:var(--blue);
+    color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:6px;pointer-events:none}
+  .thumb-x{position:absolute;top:3px;right:3px;width:19px;height:19px;border:none;border-radius:50%;
+    background:rgba(0,0,0,.55);color:#fff;cursor:pointer;font-size:13px;line-height:1;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  .thumb-add{width:76px;height:58px;border-radius:9px;border:2px dashed var(--tab-line);background:var(--field);
+    cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    color:var(--blue);font-size:11px;font-weight:600}
+  .thumb-add:hover,.thumb-add.drag{border-color:var(--blue);background:var(--soft)}
+  .thumb-add svg{width:18px;height:18px}
+  .thumb-hint{color:var(--mut);font-size:12px;margin-top:8px}
+
+  /* ===== ช่องกรอกสไตล์ขาว-มน + ไอคอนนำหน้า ===== */
+  .frm label{color:var(--ink);font-weight:500;font-size:13px}
+  .frm input,.frm select,.frm textarea{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .frm input:hover,.frm select:hover,.frm textarea:hover{border-color:var(--line)}
+  .frm input:focus,.frm select:focus,.frm textarea:focus{border-color:var(--blue);background:var(--panel);
+    box-shadow:0 0 0 3px rgba(108,76,241,.12)}
+  .frm input::placeholder,.frm textarea::placeholder{color:var(--mut)}
+  .ic-in{position:relative;display:block}
+  .ic-in svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;
+    color:var(--mut);pointer-events:none;z-index:1}
+  .ic-in > input,.ic-in > select{padding-left:40px}
+  .inline-field .ic-in{flex:1}
+
+  /* ฟิลด์พิเศษ */
+  .ro-input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;
+    background:var(--soft);color:var(--mut);font-size:14px;font-weight:600;font-family:inherit}
+  .inline-field{display:flex;gap:8px}
+  .inline-field input{flex:1}
+  .btn.ocr{background:var(--soft);color:var(--ink-2);border:1px solid var(--line);white-space:nowrap;padding:10px 13px}
+  .equip-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px 18px}
+  .opt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 16px;margin-top:6px}
+  .opt-grid label{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:500;color:var(--ink-2);
+    margin:0;font-size:13.5px}
+  .opt-grid input{width:17px;height:17px;accent-color:var(--blue);cursor:pointer;flex-shrink:0}
+  .chk{display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:500;color:var(--ink-2);margin:0}
+  .chk input{width:18px;height:18px;accent-color:var(--blue);cursor:pointer}
+  .file-field input[type=file]{font-size:13px;padding:8px 10px}
+  .doc-now{font-size:12px;margin-top:5px}
+  .doc-now a{color:var(--blue)}
+
+  /* footer ปุ่มในการ์ด (ชิดขวา) */
+  .form-foot{display:flex;align-items:center;justify-content:flex-end;gap:18px;
+    margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+  .lnk-cancel{color:var(--blue);font-weight:600;font-size:14px;cursor:pointer}
+  .lnk-cancel:hover{text-decoration:underline}
+  .btn.save{padding:11px 22px;border-radius:11px;
+    background:linear-gradient(135deg,#8a6bff,#6c4cf1);box-shadow:0 6px 16px rgba(108,76,241,.25)}
+  .btn.save:hover{filter:brightness(1.04)}
+
+  @media(max-width:980px){.cf-row2{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}.photo-drop{max-height:260px}}
+  @media(max-width:560px){.grid3{grid-template-columns:1fr}}
+  @media(max-width:520px){.equip-grid{grid-template-columns:1fr}}
+
+  /* ===== popup ยืนยันลบ ===== */
+  .cf-modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+  .cf-modal[hidden]{display:none}
+  .cf-modal-bg{position:absolute;inset:0;background:rgba(20,20,40,.5);backdrop-filter:blur(2px);
+    animation:cfFade .18s ease}
+  .cf-modal-box{position:relative;background:var(--panel);border-radius:18px;width:min(420px,100%);
+    padding:26px 24px 22px;text-align:center;box-shadow:0 24px 60px rgba(20,20,50,.3);
+    animation:cfPop .2s cubic-bezier(.2,.9,.3,1.2)}
+  .cf-modal-icon{width:58px;height:58px;border-radius:50%;margin:0 auto 14px;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--red-soft);color:var(--red)}
+  .cf-modal-icon i{width:30px;height:30px}
+  .cf-modal-box h3{margin:0 0 8px;font-size:18px;font-weight:600;color:var(--red)}
+  .cf-modal-box p{margin:0 0 6px;line-height:1.6;font-size:14px;color:var(--ink)}
+  .cf-modal-warn{font-size:13px;color:var(--mut)}
+  .cf-modal-act{display:flex;gap:10px;justify-content:center;margin-top:20px}
+  .cf-modal-act .btn{flex:1;justify-content:center}
+  @keyframes cfFade{from{opacity:0}to{opacity:1}}
+  @keyframes cfPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<form method="post" enctype="multipart/form-data" id="carForm">
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+    <div class="card fld-err" style="margin-bottom:14px">{{ form.non_field_errors }}</div>
+  {% endif %}
+
+  <div class="cf-stack frm">
+
+    <!-- ===== ส่วนหัว: รูป+เช็กลิสต์ (ซ้าย) | ข้อมูลรถ (ขวา) — คอนเทนเนอร์เดียว ===== -->
+    <div class="card">
+      <div class="hero-grid">
+
+      <!-- ซ้าย: รูป + อุปกรณ์ติดรถ -->
+      <div class="hero-side">
+        <input type="file" name="photos" id="id_photos" accept="image/*" multiple hidden>
+        <div class="hero-wrap">
+          <div class="photo-drop" id="photoDrop">
+            <img id="heroImg" alt="รูปรถ" style="display:none">
+            <div class="photo-ph" id="photoPlaceholder">
+              <i data-lucide="image"></i>
+              <span>ยังไม่มีรูป</span>
+              <small>กดปุ่ม “เพิ่มรูป” ด้านล่างเพื่อเลือกรูป</small>
+            </div>
+            <div class="ph-overlay">
+              <div class="ph-row">
+                <span class="ph-chip" id="chipTitle" hidden><i data-lucide="car"></i> <b></b></span>
+                <span class="ph-chip" id="chipYear" hidden><i data-lucide="calendar"></i> <b></b></span>
+                <span class="ph-chip" id="chipKm" hidden><i data-lucide="gauge"></i> <b></b></span>
+              </div>
+              <div class="ph-price" id="chipPrice" hidden>
+                <div class="amt"></div><div class="lab">ราคาตั้งขาย</div>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="hero-nav prev" id="heroPrev" hidden><i data-lucide="chevron-left"></i></button>
+          <button type="button" class="hero-nav next" id="heroNext" hidden><i data-lucide="chevron-right"></i></button>
+        </div>
+
+        <div class="thumbs" id="thumbs">
+          {% for p in photos %}
+            <div class="thumb-item" data-existing="{{ p.id }}">
+              <img src="{{ p.image.url }}" alt="">
+              <button type="button" class="thumb-x" title="เอารูปนี้ออก">&times;</button>
+            </div>
+          {% endfor %}
+          <label for="id_photos" class="thumb-add" id="thumbAdd">
+            <i data-lucide="plus"></i><span>เพิ่มรูป</span>
+          </label>
+        </div>
+        <div class="thumb-hint">รูปแรกจะเป็นรูปหน้าปก</div>
+
+        <div class="hero-equip">
+          <h3 class="card-h">อุปกรณ์ติดรถ (เช็กลิสต์)</h3>
+          <div class="equip-grid one">
+            <label class="chk">{{ form.equip_spare_key }} <span>กุญแจสำรอง</span></label>
+            <label class="chk">{{ form.equip_spare_tire }} <span>ยางอะไหล่</span></label>
+            <label class="chk">{{ form.equip_manual }} <span>คู่มือการใช้งาน</span></label>
+            <label class="chk">{{ form.equip_jack }} <span>แม่แรง</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- ขวา: ข้อมูลรถ -->
+      <div class="hero-main">
+        <h3 class="card-h mt">ข้อมูลรถ</h3>
+        <div class="grid2">
+          <div>
+            <label for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
+            <div class="ic-in"><i data-lucide="building-2"></i>{{ form.branch }}</div>{% if form.branch.errors %}<div class="fld-err">{{ form.branch.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label>Car Code</label>
+            <div class="ro-input">{% if mode == "edit" %}{{ car.code }}{% else %}สร้างอัตโนมัติหลังบันทึก{% endif %}</div>
+          </div>
+          <div class="full">
+            <label for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+            <div class="ic-in"><i data-lucide="car"></i>{{ form.name }}</div>
+            <div class="thumb-hint" style="margin-top:5px">หากเว้นว่าง ระบบจะตั้งจาก ยี่ห้อ + รุ่น + ปี ให้อัตโนมัติ</div>
+            {% if form.name.errors %}<div class="fld-err">{{ form.name.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="full">
+            <label for="{{ form.plate.id_for_label }}">{{ form.plate.label }}</label>
+            <div class="inline-field">
+              <div class="ic-in"><i data-lucide="rectangle-horizontal"></i>{{ form.plate }}</div>
+              <button type="button" class="btn ocr" id="ocrBtn"><i data-lucide="scan-line"></i> สแกน/OCR เล่ม</button>
+            </div>
+            {% if form.plate.errors %}<div class="fld-err">{{ form.plate.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="full">
+            <label for="{{ form.vin.id_for_label }}">{{ form.vin.label }}</label>
+            <div class="ic-in"><i data-lucide="fingerprint"></i>{{ form.vin }}</div>{% if form.vin.errors %}<div class="fld-err">{{ form.vin.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.brand.id_for_label }}">{{ form.brand.label }}</label>
+            <div class="ic-in"><i data-lucide="tag"></i>{{ form.brand }}</div>{% if form.brand.errors %}<div class="fld-err">{{ form.brand.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.model.id_for_label }}">{{ form.model.label }}</label>
+            <div class="ic-in"><i data-lucide="car-front"></i>{{ form.model }}</div>{% if form.model.errors %}<div class="fld-err">{{ form.model.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.year.id_for_label }}">{{ form.year.label }}</label>
+            <div class="ic-in"><i data-lucide="calendar"></i>{{ form.year }}</div>{% if form.year.errors %}<div class="fld-err">{{ form.year.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.color.id_for_label }}">{{ form.color.label }}</label>
+            <div class="ic-in"><i data-lucide="palette"></i>{{ form.color }}</div>{% if form.color.errors %}<div class="fld-err">{{ form.color.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.km.id_for_label }}">{{ form.km.label }} (กิโลเมตร)</label>
+            <div class="ic-in"><i data-lucide="gauge"></i>{{ form.km }}</div>{% if form.km.errors %}<div class="fld-err">{{ form.km.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+            <div class="ic-in"><i data-lucide="layers"></i>{{ form.category }}</div>{% if form.category.errors %}<div class="fld-err">{{ form.category.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.source.id_for_label }}">{{ form.source.label }}</label>
+            <div class="ic-in"><i data-lucide="store"></i>{{ form.source }}</div>{% if form.source.errors %}<div class="fld-err">{{ form.source.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.parking_zone.id_for_label }}">{{ form.parking_zone.label }}</label>
+            <div class="ic-in"><i data-lucide="map-pin"></i>{{ form.parking_zone }}</div>{% if form.parking_zone.errors %}<div class="fld-err">{{ form.parking_zone.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.status.id_for_label }}">{{ form.status.label }}</label>
+            <div class="ic-in"><i data-lucide="circle-dot"></i>{{ form.status }}</div>{% if form.status.errors %}<div class="fld-err">{{ form.status.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+        {% if mode == "edit" %}
+        <div style="margin-top:14px;color:var(--mut);font-size:13px">
+          <i data-lucide="info"></i> เปลี่ยน<b>สเตป</b>ที่หน้า
+          <a href="{% url 'scan' car.code %}" style="color:var(--blue)">สแกน</a>
+          เพื่อให้บันทึกประวัติครบ
+        </div>
+        {% endif %}
+      </div>
+
+      </div>
+    </div>
+
+    <!-- ===== สเปกรถ (เต็มกว้าง 3 คอลัมน์) ===== -->
+    <div class="card">
+      <h3 class="card-h mt">สเปกรถ</h3>
+      <div class="grid3">
+        <div>
+          <label for="{{ form.generation.id_for_label }}">{{ form.generation.label }}</label>
+          <div class="ic-in"><i data-lucide="git-branch"></i>{{ form.generation }}</div>{% if form.generation.errors %}<div class="fld-err">{{ form.generation.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.variant.id_for_label }}">{{ form.variant.label }}</label>
+          <div class="ic-in"><i data-lucide="layers-2"></i>{{ form.variant }}</div>{% if form.variant.errors %}<div class="fld-err">{{ form.variant.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.transmission.id_for_label }}">{{ form.transmission.label }}</label>
+          <div class="ic-in"><i data-lucide="settings-2"></i>{{ form.transmission }}</div>{% if form.transmission.errors %}<div class="fld-err">{{ form.transmission.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.drivetrain.id_for_label }}">{{ form.drivetrain.label }}</label>
+          <div class="ic-in"><i data-lucide="cog"></i>{{ form.drivetrain }}</div>{% if form.drivetrain.errors %}<div class="fld-err">{{ form.drivetrain.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.fuel_type.id_for_label }}">{{ form.fuel_type.label }}</label>
+          <div class="ic-in"><i data-lucide="fuel"></i>{{ form.fuel_type }}</div>{% if form.fuel_type.errors %}<div class="fld-err">{{ form.fuel_type.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.engine_size.id_for_label }}">{{ form.engine_size.label }}</label>
+          <div class="ic-in"><i data-lucide="gauge-circle"></i>{{ form.engine_size }}</div>{% if form.engine_size.errors %}<div class="fld-err">{{ form.engine_size.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.engine_no.id_for_label }}">{{ form.engine_no.label }}</label>
+          <div class="ic-in"><i data-lucide="hash"></i>{{ form.engine_no }}</div>{% if form.engine_no.errors %}<div class="fld-err">{{ form.engine_no.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.engine_brand.id_for_label }}">{{ form.engine_brand.label }}</label>
+          <div class="ic-in"><i data-lucide="tag"></i>{{ form.engine_brand }}</div>{% if form.engine_brand.errors %}<div class="fld-err">{{ form.engine_brand.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.gas_tank_no.id_for_label }}">{{ form.gas_tank_no.label }}</label>
+          <div class="ic-in"><i data-lucide="cylinder"></i>{{ form.gas_tank_no }}</div>{% if form.gas_tank_no.errors %}<div class="fld-err">{{ form.gas_tank_no.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.weight.id_for_label }}">{{ form.weight.label }}</label>
+          <div class="ic-in"><i data-lucide="weight"></i>{{ form.weight }}</div>{% if form.weight.errors %}<div class="fld-err">{{ form.weight.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.seat_type.id_for_label }}">{{ form.seat_type.label }}</label>
+          <div class="ic-in"><i data-lucide="armchair"></i>{{ form.seat_type }}</div>{% if form.seat_type.errors %}<div class="fld-err">{{ form.seat_type.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.body_style.id_for_label }}">{{ form.body_style.label }}</label>
+          <div class="ic-in"><i data-lucide="car-front"></i>{{ form.body_style }}</div>{% if form.body_style.errors %}<div class="fld-err">{{ form.body_style.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ออปชั่น/อุปกรณ์ในรถ (เต็มกว้าง) ===== -->
+    <div class="card">
+      <h3 class="card-h mt">ออปชั่น/อุปกรณ์ในรถ</h3>
+      <div class="opt-grid">
+        {% for cb in form.equipment %}
+        <label>{{ cb.tag }} <span>{{ cb.choice_label }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- ===== แถวคู่: ภาษี/จดทะเบียน + ไฟแนนซ์/เล่ม ===== -->
+    <div class="cf-row2">
+      <div class="card">
+        <h3 class="card-h mt">ภาษี / จดทะเบียน</h3>
+        <div class="grid2">
+          <div>
+            <label for="{{ form.registered_date.id_for_label }}">{{ form.registered_date.label }}</label>
+            <div class="ic-in"><i data-lucide="calendar-check"></i>{{ form.registered_date }}</div>{% if form.registered_date.errors %}<div class="fld-err">{{ form.registered_date.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.tax_due_date.id_for_label }}">{{ form.tax_due_date.label }}</label>
+            <div class="ic-in"><i data-lucide="calendar-clock"></i>{{ form.tax_due_date }}</div>{% if form.tax_due_date.errors %}<div class="fld-err">{{ form.tax_due_date.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="full">
+            <label for="{{ form.tax_per_year.id_for_label }}">{{ form.tax_per_year.label }}</label>
+            <div class="ic-in"><i data-lucide="receipt"></i>{{ form.tax_per_year }}</div>{% if form.tax_per_year.errors %}<div class="fld-err">{{ form.tax_per_year.errors.0 }}</div>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-h mt">ไฟแนนซ์ / เล่มทะเบียน</h3>
+        <div class="grid2">
+          <div>
+            <label for="{{ form.finance_company.id_for_label }}">{{ form.finance_company.label }}</label>
+            <div class="ic-in"><i data-lucide="landmark"></i>{{ form.finance_company }}</div>{% if form.finance_company.errors %}<div class="fld-err">{{ form.finance_company.errors.0 }}</div>{% endif %}
+          </div>
+          <div>
+            <label for="{{ form.finance_period.id_for_label }}">{{ form.finance_period.label }}</label>
+            <div class="ic-in"><i data-lucide="timer"></i>{{ form.finance_period }}</div>{% if form.finance_period.errors %}<div class="fld-err">{{ form.finance_period.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="full">
+            <label for="{{ form.book_status.id_for_label }}">{{ form.book_status.label }}</label>
+            <div class="ic-in"><i data-lucide="book-marked"></i>{{ form.book_status }}</div>{% if form.book_status.errors %}<div class="fld-err">{{ form.book_status.errors.0 }}</div>{% endif %}
+          </div>
+          <div class="full">
+            <label class="chk">{{ form.include_sales_tax }} <span>{{ form.include_sales_tax.label }}</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ข้อมูลผู้ขาย (เต็มกว้าง) ===== -->
+    <div class="card">
+      <h3 class="card-h mt">ข้อมูลผู้ขาย</h3>
+      <div class="grid2">
+        <div>
+          <label for="{{ form.seller_name.id_for_label }}">{{ form.seller_name.label }}</label>
+          <div class="ic-in"><i data-lucide="user"></i>{{ form.seller_name }}</div>{% if form.seller_name.errors %}<div class="fld-err">{{ form.seller_name.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.seller_phone.id_for_label }}">{{ form.seller_phone.label }}</label>
+          <div class="ic-in"><i data-lucide="phone"></i>{{ form.seller_phone }}</div>{% if form.seller_phone.errors %}<div class="fld-err">{{ form.seller_phone.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.seller_id.id_for_label }}">{{ form.seller_id.label }}</label>
+          <div class="ic-in"><i data-lucide="id-card"></i>{{ form.seller_id }}</div>{% if form.seller_id.errors %}<div class="fld-err">{{ form.seller_id.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.seller_address.id_for_label }}">{{ form.seller_address.label }}</label>
+          {{ form.seller_address }}{% if form.seller_address.errors %}<div class="fld-err">{{ form.seller_address.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== การเงิน & เอกสาร (เต็มกว้าง) + ปุ่ม ===== -->
+    <div class="card">
+      <h3 class="card-h mt">การเงิน &amp; เอกสาร</h3>
+      <div class="grid2">
+        <div>
+          <label for="{{ form.cost_buy.id_for_label }}">{{ form.cost_buy.label }}</label>
+          <div class="ic-in"><i data-lucide="wallet"></i>{{ form.cost_buy }}</div>{% if form.cost_buy.errors %}<div class="fld-err">{{ form.cost_buy.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.price_sell.id_for_label }}">{{ form.price_sell.label }}</label>
+          <div class="ic-in"><i data-lucide="tag"></i>{{ form.price_sell }}</div>{% if form.price_sell.errors %}<div class="fld-err">{{ form.price_sell.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.intake_cost.id_for_label }}">{{ form.intake_cost.label }}</label>
+          <div class="ic-in"><i data-lucide="receipt-text"></i>{{ form.intake_cost }}</div>{% if form.intake_cost.errors %}<div class="fld-err">{{ form.intake_cost.errors.0 }}</div>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.price_final.id_for_label }}">{{ form.price_final.label }}</label>
+          <div class="ic-in"><i data-lucide="circle-dollar-sign"></i>{{ form.price_final }}</div>{% if form.price_final.errors %}<div class="fld-err">{{ form.price_final.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div class="sec-head" style="margin:18px 0 10px">อัปโหลดเอกสารแนบ</div>
+      <div class="grid2">
+        <div class="file-field">
+          <label for="{{ form.doc_registration.id_for_label }}">{{ form.doc_registration.label }}</label>
+          {{ form.doc_registration }}
+          {% if form.instance.doc_registration %}<div class="doc-now">ไฟล์ปัจจุบัน: <a href="{{ form.instance.doc_registration.url }}" target="_blank">เปิด</a></div>{% endif %}
+          {% if form.doc_registration.errors %}<div class="fld-err">{{ form.doc_registration.errors.0 }}</div>{% endif %}
+        </div>
+        <div class="file-field">
+          <label for="{{ form.doc_contract.id_for_label }}">{{ form.doc_contract.label }}</label>
+          {{ form.doc_contract }}
+          {% if form.instance.doc_contract %}<div class="doc-now">ไฟล์ปัจจุบัน: <a href="{{ form.instance.doc_contract.url }}" target="_blank">เปิด</a></div>{% endif %}
+          {% if form.doc_contract.errors %}<div class="fld-err">{{ form.doc_contract.errors.0 }}</div>{% endif %}
+        </div>
+      </div>
+
+      <div style="margin-top:16px">
+        <label for="{{ form.note.id_for_label }}">รายละเอียด</label>
+        {{ form.note }}{% if form.note.errors %}<div class="fld-err">{{ form.note.errors.0 }}</div>{% endif %}
+      </div>
+
+      <div class="form-foot">
+        {% if mode == "edit" %}
+          <button type="button" class="btn danger" style="margin-right:auto" onclick="openDel()">
+            <i data-lucide="trash-2"></i> ลบรถ</button>
+        {% endif %}
+        <a class="lnk-cancel" href="{% if mode == 'edit' %}{% url 'car_detail' car.code %}{% else %}{% url 'car_list' %}{% endif %}">ยกเลิก</a>
+        <button type="submit" class="btn save"><i data-lucide="save"></i> บันทึก</button>
+      </div>
+    </div>
+
+  </div>
+
+</form>
+
+{% if mode == "edit" %}
+<div id="delModal" class="cf-modal" hidden>
+  <div class="cf-modal-bg" onclick="closeDel()"></div>
+  <div class="cf-modal-box">
+    <div class="cf-modal-icon"><i data-lucide="alert-triangle"></i></div>
+    <h3>ยืนยันการลบ</h3>
+    <p>ต้องการลบ <b>{{ car.code }}</b> — {{ car.brand }} {{ car.model }}
+      ({{ car.plate|default:"ไม่มีทะเบียน" }}) ใช่ไหม?</p>
+    <p class="cf-modal-warn">ข้อมูลค่าใช้จ่ายและประวัติการสแกนของรถคันนี้จะถูกลบทั้งหมด กู้คืนไม่ได้</p>
+    <form method="post" action="{% url 'car_delete' car.code %}" class="cf-modal-act">
+      {% csrf_token %}
+      <button type="button" class="btn ghost" onclick="closeDel()">ยกเลิก</button>
+      <button type="submit" class="btn danger"><i data-lucide="trash-2"></i> ลบถาวร</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var form = document.getElementById("carForm");
+  var input = document.getElementById("id_photos");
+  var drop = document.getElementById("photoDrop");
+  var heroImg = document.getElementById("heroImg");
+  var placeholder = document.getElementById("photoPlaceholder");
+  var thumbs = document.getElementById("thumbs");
+  var addTile = document.getElementById("thumbAdd");
+  if(!input) return;
+
+  var dt = new DataTransfer();
+  var prevBtn = document.getElementById("heroPrev");
+  var nextBtn = document.getElementById("heroNext");
+  var current = 0;
+
+  function items(){ return Array.prototype.slice.call(thumbs.querySelectorAll(".thumb-item")); }
+
+  function showCurrent(){
+    var list = items();
+    if(current >= list.length) current = list.length - 1;
+    if(current < 0) current = 0;
+    if(list.length){
+      list.forEach(function(it, i){
+        it.classList.toggle("active", i === current);
+        it.classList.toggle("is-cover", i === 0);
+      });
+      heroImg.src = list[current].querySelector("img").src;
+      heroImg.style.display = "block";
+      placeholder.style.display = "none";
+    }else{
+      heroImg.removeAttribute("src");
+      heroImg.style.display = "none";
+      placeholder.style.display = "flex";
+    }
+    var many = list.length > 1;
+    prevBtn.hidden = !many;
+    nextBtn.hidden = !many;
+  }
+
+  function renderNew(){
+    thumbs.querySelectorAll('.thumb-item[data-new]').forEach(function(n){ n.remove(); });
+    Array.from(dt.files).forEach(function(f, i){
+      var item = document.createElement("div");
+      item.className = "thumb-item";
+      item.setAttribute("data-new", i);
+      var img = document.createElement("img");
+      var rd = new FileReader();
+      rd.onload = function(e){ img.src = e.target.result; showCurrent(); };
+      rd.readAsDataURL(f);
+      var x = document.createElement("button");
+      x.type = "button"; x.className = "thumb-x"; x.title = "เอารูปนี้ออก"; x.innerHTML = "&times;";
+      x.addEventListener("click", function(ev){ ev.preventDefault(); ev.stopPropagation(); removeNew(i); });
+      item.appendChild(img); item.appendChild(x);
+      thumbs.insertBefore(item, addTile);
+    });
+    showCurrent();
+  }
+
+  function addFiles(fileList){
+    Array.from(fileList).forEach(function(f){
+      if(f.type.indexOf("image/") === 0) dt.items.add(f);
+    });
+    input.files = dt.files;
+    renderNew();
+  }
+
+  function removeNew(idx){
+    var ndt = new DataTransfer();
+    Array.from(dt.files).forEach(function(f, i){ if(i !== idx) ndt.items.add(f); });
+    dt = ndt;
+    input.files = dt.files;
+    renderNew();
+  }
+
+  input.addEventListener("change", function(){
+    if(input.files && input.files.length) addFiles(input.files);
+  });
+
+  thumbs.addEventListener("click", function(e){
+    if(e.target.closest(".thumb-add")) return;
+    var xbtn = e.target.closest(".thumb-x");
+    var item = e.target.closest(".thumb-item");
+    if(!item) return;
+    if(xbtn){
+      e.preventDefault();
+      if(item.hasAttribute("data-existing")){
+        var h = document.createElement("input");
+        h.type = "hidden"; h.name = "delete_photos"; h.value = item.getAttribute("data-existing");
+        form.appendChild(h);
+        item.remove();
+        showCurrent();
+      }
+      return;
+    }
+    current = items().indexOf(item);
+    showCurrent();
+  });
+
+  prevBtn.addEventListener("click", function(e){
+    e.preventDefault();
+    var n = items().length; if(!n) return;
+    current = (current - 1 + n) % n; showCurrent();
+  });
+  nextBtn.addEventListener("click", function(e){
+    e.preventDefault();
+    var n = items().length; if(!n) return;
+    current = (current + 1) % n; showCurrent();
+  });
+
+  ["dragenter","dragover"].forEach(function(ev){
+    addTile.addEventListener(ev, function(e){ e.preventDefault(); addTile.classList.add("drag"); });
+  });
+  ["dragleave","drop"].forEach(function(ev){
+    addTile.addEventListener(ev, function(e){ e.preventDefault(); addTile.classList.remove("drag"); });
+  });
+  addTile.addEventListener("drop", function(e){
+    if(e.dataTransfer.files && e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  showCurrent();
+
+  // ----- ป้ายลอยอัปเดตสดตามที่กรอก -----
+  function $(id){ return document.getElementById(id); }
+  var fBrand = $("{{ form.brand.id_for_label }}"),
+      fModel = $("{{ form.model.id_for_label }}"),
+      fYear  = $("{{ form.year.id_for_label }}"),
+      fKm    = $("{{ form.km.id_for_label }}"),
+      fPrice = $("{{ form.price_sell.id_for_label }}");
+  var cTitle = $("chipTitle"), cYear = $("chipYear"), cKm = $("chipKm"), cPrice = $("chipPrice");
+
+  function num(v){ var n = parseFloat(String(v).replace(/,/g,"")); return isNaN(n) ? 0 : n; }
+  function setChip(chip, on, text){
+    if(!chip) return;
+    chip.hidden = !on;
+    if(on && text != null){ var b = chip.querySelector("b"); if(b) b.textContent = text; }
+  }
+  function refresh(){
+    var title = [fBrand && fBrand.value.trim(), fModel && fModel.value.trim()].filter(Boolean).join(" ");
+    setChip(cTitle, !!title, title);
+    setChip(cYear, fYear && !!fYear.value.trim(), fYear ? fYear.value.trim() : "");
+    var km = fKm ? num(fKm.value) : 0;
+    setChip(cKm, km > 0, km.toLocaleString("th-TH") + " กม.");
+    var price = fPrice ? num(fPrice.value) : 0;
+    if(cPrice){
+      cPrice.hidden = !(price > 0);
+      var amt = cPrice.querySelector(".amt");
+      if(amt) amt.textContent = "฿" + price.toLocaleString("th-TH");
+    }
+  }
+  [fBrand,fModel,fYear,fKm,fPrice].forEach(function(el){ if(el) el.addEventListener("input", refresh); });
+  refresh();
+
+  // ----- ปุ่มสแกน/OCR เล่ม (เฟส 2) -----
+  var ocrBtn = document.getElementById("ocrBtn");
+  if(ocrBtn){
+    ocrBtn.addEventListener("click", function(){
+      alert("ฟีเจอร์สแกน/OCR เล่มทะเบียน-VIN จะเปิดใช้ในเฟส 2 ครับ");
+    });
+  }
+
+  // ----- ใส่ comma คั่นหลักพันในช่องตัวเลข -----
+  function fmtMoney(v){
+    var n = String(v).replace(/[^0-9.]/g, "");
+    if(n === "") return "";
+    var num = parseFloat(n);
+    if(isNaN(num)) return "";
+    return Math.round(num).toLocaleString("en-US");
+  }
+  document.querySelectorAll("input.money").forEach(function(inp){
+    inp.value = fmtMoney(inp.value);                                      // ฟอร์แมตค่าเริ่มต้น
+    inp.addEventListener("focus", function(){ inp.value = inp.value.replace(/,/g, ""); });
+    inp.addEventListener("blur", function(){ inp.value = fmtMoney(inp.value); });
+  });
+})();
+
+// ----- popup ยืนยันลบ -----
+function openDel(){
+  var m = document.getElementById("delModal");
+  if(m){ m.hidden = false; if(window.lucide) lucide.createIcons(); }
+}
+function closeDel(){
+  var m = document.getElementById("delModal");
+  if(m) m.hidden = true;
+}
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape") closeDel();
+});
+</script>
+{% endblock %}

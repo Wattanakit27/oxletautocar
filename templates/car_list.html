@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}รถทั้งหมด · Oxlet Auto{% endblock %}
+{% block pagetitle %}รถทั้งหมด{% endblock %}
+
+{% block head_extra %}
+<style>
+  /* ===== แท็บสถานะ (เลื่อนแถวเดียว) ===== */
+  .lc-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:14px;-webkit-overflow-scrolling:touch}
+  .lc-tabs::-webkit-scrollbar{display:none}
+  .lc-tab{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:9px 16px;font-weight:600;font-size:13.5px;color:var(--mut);cursor:pointer;
+    white-space:nowrap;flex-shrink:0}
+  .lc-tab .cnt{background:var(--soft);color:var(--mut);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:600}
+  .lc-tab.on{color:var(--blue);border-color:var(--tab-line);background:var(--panel)}
+  .lc-tab.on .cnt{background:var(--blue);color:#fff}
+
+  /* ===== แถบค้นหา + ปุ่มตัวกรอง + เพิ่มรถ ===== */
+  .lc-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .lc-bar .search{flex:1;min-width:0}
+  .filter-btn{display:inline-flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);
+    border-radius:11px;padding:11px 15px;font-weight:600;font-size:14px;color:var(--ink-2);cursor:pointer;flex-shrink:0}
+  .filter-btn:hover{background:var(--soft)}
+  .filter-btn.active{border-color:var(--tab-line);color:var(--blue);background:var(--soft)}
+  .filter-btn svg{width:17px;height:17px}
+  .filter-btn .fcount{background:var(--blue);color:#fff;border-radius:999px;font-size:11px;font-weight:600;
+    min-width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;padding:0 5px}
+  .filter-btn .lbl{display:inline}
+
+  /* ===== แผงตัวกรอง (พับได้) ===== */
+  .lc-filters{display:none;grid-template-columns:repeat(4,1fr);gap:12px;background:var(--panel);
+    border:none;border-radius:16px;padding:16px;margin-bottom:16px;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+  .lc-filters.open{display:grid}
+  .ff{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .ff label{font-size:11px;color:var(--mut);font-weight:600;padding-left:2px}
+  .ff select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);
+    font-size:13.5px;color:var(--ink);font-family:inherit;font-weight:500;cursor:pointer}
+  .ff select:focus{border-color:var(--blue);background:var(--panel);outline:none}
+  .ff-clear{grid-column:1/-1;display:flex;justify-content:flex-end}
+  .ff-clear a{font-size:13px;color:var(--mut);font-weight:600;display:inline-flex;align-items:center;gap:5px}
+  .ff-clear a:hover{color:var(--red)}
+  .ff-clear svg{width:14px;height:14px}
+
+  /* ===== รายการรถ ===== */
+  .clist{display:flex;flex-direction:column;gap:12px}
+  .crow{display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:18px;align-items:center;
+    background:var(--panel);border:none;border-radius:16px;padding:14px;
+    box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg);transition:box-shadow .15s,transform .15s}
+  .crow:hover{box-shadow:0 6px 16px var(--shadow),0 18px 40px var(--shadow-lg);transform:translateY(-1px)}
+
+  .crow-photo{display:flex;flex-direction:column;gap:6px;min-width:0}
+  .crow-stage{align-self:flex-start;display:inline-flex;align-items:center;gap:5px;background:var(--blue-soft);
+    color:var(--blue);border-radius:999px;padding:4px 11px;font-size:11.5px;font-weight:600;white-space:nowrap}
+  .crow-img{width:100%;height:96px;border-radius:11px;overflow:hidden;background:var(--panel);
+    border:none;display:flex;align-items:center;justify-content:center;padding:5px}
+  .crow-img img{max-width:100%;max-height:100%;object-fit:contain}
+  .crow-img .ph svg{width:30px;height:30px;color:var(--mut)}
+
+  .crow-info{min-width:0}
+  .crow-title{font-size:16.5px;font-weight:500;color:var(--ink);line-height:1.2;display:inline-block}
+  .crow-title .yr{color:var(--mut);font-weight:500}
+  .crow-badges{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:9px 0 0}
+  .cbadge{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+    font-size:12px;font-weight:600;background:var(--soft);color:var(--ink-2)}
+  .cbadge.code{background:var(--blue-soft);color:var(--blue)}
+  .cbadge.plate{background:var(--blue-soft);color:var(--blue)}
+  .st-badge{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;font-weight:600;font-size:12px}
+  .st-badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .st-badge.amber{background:var(--amber-soft);color:var(--amber)}
+  .st-badge.red{background:var(--red-soft);color:var(--red)}
+  .crow-note{color:var(--mut);font-size:13px;line-height:1.5;margin-top:8px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  .crow-side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;white-space:nowrap}
+  .crow-price{text-align:right}
+  .crow-price .pl{font-size:11.5px;color:var(--mut);font-weight:500}
+  .crow-price .pv{font-size:21px;font-weight:600;color:var(--ink);line-height:1.15}
+  .crow-price .pf{font-size:12px;color:var(--ok);font-weight:600;margin-top:2px}
+  .crow-actions{display:flex;align-items:center;gap:8px}
+  .crow-actions .stage-sel{padding:9px 12px}
+  .cbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;
+    font-weight:600;font-size:13px;border:1px solid var(--line);background:var(--soft);color:var(--ink-2);cursor:pointer}
+  .cbtn:hover{background:var(--soft-2)}
+  .cbtn.primary{background:var(--blue);color:#fff;border:none}
+  .cbtn.icon{padding:9px 11px}
+  .cbtn svg{width:15px;height:15px}
+
+  @media(max-width:860px){
+    .crow{grid-template-columns:104px minmax(0,1fr);gap:13px}
+    .crow-img{height:78px}
+    .crow-side{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;
+      flex-wrap:wrap;gap:10px;white-space:normal;border-top:1px solid var(--line);padding-top:12px}
+    .crow-price{text-align:left}
+    .crow-actions{flex:1;justify-content:flex-end}
+    .crow-actions .cbtn .lbl{display:none}      /* ปุ่มไอคอนล้วนบนมือถือ */
+    .crow-actions .cbtn.primary .lbl{display:inline}
+    .filter-btn .lbl{display:none}              /* ปุ่มตัวกรอง = ไอคอนล้วน */
+    .filter-btn{padding:11px 13px}
+    .lc-filters{grid-template-columns:1fr 1fr}
+  }
+  @media(max-width:480px){.lc-filters{grid-template-columns:1fr}}
+</style>
+{% endblock %}
+
+{% block content %}
+
+<!-- แท็บสถานะ -->
+<div class="lc-tabs">
+  <div class="lc-tab on" data-flag="all" onclick="setTab(this)">ทั้งหมด <span class="cnt">{{ total }}</span></div>
+  <div class="lc-tab" data-flag="ok" onclick="setTab(this)">ปกติ <span class="cnt">{{ flags.ok }}</span></div>
+  <div class="lc-tab" data-flag="amber" onclick="setTab(this)">เฝ้าระวัง <span class="cnt">{{ flags.amber }}</span></div>
+  <div class="lc-tab" data-flag="red" onclick="setTab(this)">ค้าง <span class="cnt">{{ flags.red }}</span></div>
+</div>
+
+<!-- ค้นหา + ปุ่มตัวกรอง + เพิ่มรถ -->
+<div class="lc-bar">
+  <label class="search"><i data-lucide="search"></i>
+    <input id="q" type="text" placeholder="ค้นหารถ (รุ่น / รหัส / ทะเบียน)" onkeyup="applyFilter()">
+  </label>
+  <button type="button" class="filter-btn {% if n_filter %}active{% endif %}" id="filterBtn" onclick="toggleFilters()">
+    <i data-lucide="sliders-horizontal"></i><span class="lbl">ตัวกรอง</span>
+    {% if n_filter %}<span class="fcount">{{ n_filter }}</span>{% endif %}
+  </button>
+  {% if can_view_admin %}<a class="addbtn" style="background:var(--soft);color:var(--ink-2)" href="{% url 'qr_print' %}"><i data-lucide="qr-code"></i> พิมพ์ QR</a>{% endif %}
+  {% if can_add_car %}<a class="addbtn" href="{% url 'car_create' %}"><i data-lucide="plus"></i> เพิ่มรถ</a>{% endif %}
+</div>
+
+<!-- แผงตัวกรอง (พับได้) -->
+<form id="filterForm" method="get" class="lc-filters {% if n_filter %}open{% endif %}">
+  <div class="ff">
+    <label>สาขา</label>
+    <select name="branch" onchange="this.form.submit()">
+      <option value="">ทั้งหมด</option>
+      {% for k, n in branch_choices %}<option value="{{ k }}" {% if cur_branch == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="ff">
+    <label>สเตป</label>
+    <select name="stage" onchange="this.form.submit()">
+      <option value="">ทั้งหมด</option>
+      {% for k, n, i in stage_choices %}<option value="{{ k }}" {% if cur_stage == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="ff">
+    <label>ประเภท</label>
+    <select name="category" onchange="this.form.submit()">
+      <option value="">ทั้งหมด</option>
+      {% for k, n in category_choices %}{% if k %}<option value="{{ k }}" {% if cur_category == k %}selected{% endif %}>{{ n }}</option>{% endif %}{% endfor %}
+    </select>
+  </div>
+  <div class="ff">
+    <label>เรียงลำดับ</label>
+    <select name="sort" onchange="this.form.submit()">
+      {% for v, label, _ in sort_options %}<option value="{{ v }}" {% if cur_sort == v %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if n_filter %}<div class="ff-clear"><a href="{% url 'car_list' %}"><i data-lucide="x"></i> ล้างตัวกรอง</a></div>{% endif %}
+</form>
+
+<!-- รายการรถ -->
+<div class="clist" id="clist">
+  {% for c in cars %}
+  <div class="crow" data-flag="{{ c.flag }}" data-search="{{ c.brand }} {{ c.model }} {{ c.code }} {{ c.plate }}">
+
+    <!-- รูปปก -->
+    <div class="crow-photo">
+      <span class="crow-stage"><i data-lucide="{{ c.stage_icon }}" class="stage-ic"></i> {{ c.stage_name }}</span>
+      <div class="crow-img">
+        {% if c.cover %}<img src="{{ c.cover.url }}" alt="{{ c.code }}">
+        {% else %}<div class="ph"><i data-lucide="car"></i></div>{% endif %}
+      </div>
+    </div>
+
+    <!-- รายละเอียด -->
+    <div class="crow-info">
+      <a class="crow-title" href="{% url 'car_detail' c.code %}">
+        {{ c.brand }} {{ c.model }} <span class="yr">{{ c.year }}</span>
+      </a>
+      <div class="crow-badges">
+        <span class="cbadge code">{{ c.code }}</span>
+        {% if c.plate %}<span class="cbadge plate">{{ c.plate }}</span>{% endif %}
+        {% if c.category %}<span class="cbadge">{{ c.get_category_display }}</span>{% endif %}
+        {% if c.flag == "red" %}<span class="st-badge red">ค้าง {{ c.days_in_stage }} วัน</span>
+        {% elif c.flag == "amber" %}<span class="st-badge amber">เฝ้าระวัง · {{ c.days_in_stage }} วัน</span>
+        {% else %}<span class="st-badge ok">ปกติ · {{ c.days_in_stage }} วัน</span>{% endif %}
+      </div>
+      {% if c.note %}<div class="crow-note">{{ c.note }}</div>{% endif %}
+    </div>
+
+    <!-- ราคา + ปุ่ม -->
+    <div class="crow-side">
+      <div class="crow-price">
+        <div class="pl">ราคาขาย</div>
+        <div class="pv">฿{{ c.price_sell|floatformat:0|intcomma }}</div>
+        {% if can_view_finance and c.profit_est %}<div class="pf">กำไร ฿{{ c.profit_est|floatformat:0|intcomma }}</div>{% endif %}
+      </div>
+      <div class="crow-actions">
+        {% if can_change_stage %}
+        <form method="post" action="{% url 'car_stage' c.code %}" style="margin:0">
+          {% csrf_token %}<input type="hidden" name="next" value="{% url 'car_list' %}">
+          <select name="stage" class="stage-sel" onchange="this.form.submit()">
+            <option value="{{ c.stage }}">{{ c.stage_name }}</option>
+            {% for k, n, i in settable_stages %}{% if k != c.stage %}<option value="{{ k }}">{{ n }}</option>{% endif %}{% endfor %}
+          </select>
+        </form>
+        {% endif %}
+        <a class="cbtn primary" href="{% url 'car_detail' c.code %}"><i data-lucide="list"></i> <span class="lbl">รายละเอียด</span></a>
+        {% if can_edit_car %}<a class="cbtn icon" href="{% url 'car_edit' c.code %}" title="แก้ไข"><i data-lucide="pencil"></i> <span class="lbl">แก้ไข</span></a>{% endif %}
+      </div>
+    </div>
+
+  </div>
+  {% empty %}
+  <div class="card empty">ยังไม่มีรถในระบบ — กด <b>“+ เพิ่มรถ”</b> เพื่อเริ่ม</div>
+  {% endfor %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var curFlag = "all";
+  function setTab(el){
+    document.querySelectorAll(".lc-tab").forEach(t=>t.classList.remove("on"));
+    el.classList.add("on");
+    curFlag = el.getAttribute("data-flag");
+    applyFilter();
+  }
+  function applyFilter(){
+    var q = (document.getElementById("q").value || "").toLowerCase().trim();
+    document.querySelectorAll(".crow[data-search]").forEach(function(row){
+      var okFlag = curFlag === "all" || row.getAttribute("data-flag") === curFlag;
+      var okText = row.getAttribute("data-search").toLowerCase().indexOf(q) !== -1;
+      row.style.display = (okFlag && okText) ? "" : "none";
+    });
+  }
+  function toggleFilters(){
+    document.getElementById("filterForm").classList.toggle("open");
+    document.getElementById("filterBtn").classList.toggle("active");
+  }
+</script>
+{% endblock %}

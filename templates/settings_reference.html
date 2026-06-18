@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ cfg.label }} · ตั้งค่า{% endblock %}
+{% block pagetitle %}{{ cfg.label }}{% endblock %}
+{% block content %}
+
+<div class="card">
+  <div class="sec-head" style="margin-top:0"><i data-lucide="{{ cfg.icon }}"></i> {{ cfg.label }}</div>
+
+  <div style="display:flex;align-items:center;gap:9px;background:#fff8e6;border:1px solid #f0e0a8;
+              border-radius:11px;padding:12px 14px;color:var(--amber);font-weight:500;font-size:13px;margin-bottom:14px">
+    <i data-lucide="lock" style="width:17px;height:17px;flex-shrink:0"></i>
+    <span>กำหนดในระบบ (อ่านอย่างเดียว) — {{ cfg.note }}</span>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:140px">รหัส</th><th>ชื่อ</th></tr></thead>
+    <tbody>
+      {% for key, name in rows %}
+      <tr><td><span class="pill" style="font-weight:600">{{ key }}</span></td><td><b>{{ name }}</b></td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}คลังอะไหล่ · Oxlet Auto{% endblock %}
+{% block pagetitle %}คลังอะไหล่{% endblock %}
+{% block head_extra %}
+<style>
+  .pmodal{position:fixed;inset:0;z-index:1000;display:flex;align-items:flex-start;justify-content:center;
+    padding:40px 20px;overflow:auto}
+  .pmodal[hidden]{display:none}
+  .pmodal-bg{position:fixed;inset:0;background:rgba(20,20,40,.5)}
+  .pmodal-box{position:relative;background:var(--panel);border-radius:14px;width:min(720px,100%);
+    box-shadow:0 20px 60px rgba(0,0,0,.32);display:flex;flex-direction:column;max-height:none}
+  .pmodal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;
+    border-bottom:1px solid var(--line)}
+  .pmodal-head b{font-size:16px}
+  .pmodal-body{padding:18px}
+  .btn.sm{padding:7px 12px;font-size:13px}
+  .clickrow{cursor:pointer}
+  .clickrow:hover td{background:var(--soft)}
+</style>
+{% endblock %}
+{% block content %}
+
+<div class="kpis" style="grid-template-columns:repeat(2,1fr)">
+  <div class="kpi"><div class="lab">รายการอะไหล่</div><div class="val">{{ total }}</div></div>
+  <div class="kpi"><div class="lab">สต็อกต่ำกว่าจุดเตือน</div><div class="val {% if low %}red{% endif %}">{{ low }}</div></div>
+</div>
+
+<div class="toolbar">
+  <form id="filterForm" method="get" style="display:flex;gap:10px">
+    <select name="branch" class="stage-sel" onchange="this.form.submit()">
+      <option value="">— ทุกสาขา —</option>
+      {% for k, n in branch_choices %}
+      <option value="{{ k }}" {% if cur_branch == k %}selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+    <select name="category" class="stage-sel" onchange="this.form.submit()">
+      <option value="">— ทุกหมวดหมู่ —</option>
+      {% for c in categories %}
+      <option value="{{ c.id }}" {% if cur_category == c.id|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <div class="search">
+    <i data-lucide="search"></i>
+    <input type="text" id="q" placeholder="ค้นหาชื่อ / รหัส / หมวด" onkeyup="filterRows()">
+  </div>
+  <a class="btn ghost" href="{% url 'part_cat_manage' %}"><i data-lucide="folder-cog"></i> หมวดหมู่</a>
+  <button type="button" class="addbtn" onclick="openAdd()"><i data-lucide="plus"></i> เพิ่มอะไหล่</button>
+</div>
+
+<!-- ป๊อปอัพเพิ่มอะไหล่ -->
+<div id="addModal" class="pmodal" hidden>
+  <div class="pmodal-bg" onclick="closeAdd()"></div>
+  <div class="pmodal-box">
+    <div class="pmodal-head">
+      <b>เพิ่มอะไหล่</b>
+      <button type="button" class="btn ghost sm" onclick="closeAdd()"><i data-lucide="x"></i> ปิด</button>
+    </div>
+    <form class="frm pmodal-body" method="post" action="{% url 'part_create' %}" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include "_part_fields.html" with form=add_form cat_next="/parts/?add=1" %}
+      <div class="form-actions">
+        <button type="submit" class="btn"><i data-lucide="save"></i> บันทึก</button>
+        <button type="button" class="btn ghost" onclick="closeAdd()">ยกเลิก</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <table>
+    <thead><tr><th>ชื่ออะไหล่</th><th>รหัส</th><th>สาขา</th><th>หมวด</th><th>คงเหลือ</th><th>ราคาทุน</th></tr></thead>
+    <tbody id="rows">
+      {% for p in parts %}
+      <tr class="clickrow" data-s="{{ p.name|lower }} {{ p.code|lower }} {{ p.category.name|lower }}"
+          onclick="location.href='{% url 'part_detail' p.pk %}'">
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            {% if p.cover %}<img src="{{ p.cover.url }}" alt="" style="width:44px;height:34px;object-fit:cover;border-radius:6px">
+            {% else %}<span class="thumb"><i data-lucide="package" style="width:18px;height:18px;color:var(--mut)"></i></span>{% endif %}
+            <span><b>{{ p.name }}</b>{% if not p.active %} <span class="badge red">ปิด</span>{% endif %}</span>
+          </div>
+        </td>
+        <td>{{ p.code|default:"—" }}</td>
+        <td>{% if p.branch %}{{ p.branch_name }}{% else %}—{% endif %}</td>
+        <td>{% if p.category %}{{ p.category.name }}{% else %}—{% endif %}</td>
+        <td>
+          {% if p.low_stock %}<span class="badge red">{{ p.stock }} {{ p.unit }}</span>
+          {% else %}<b>{{ p.stock }}</b> {{ p.unit }}{% endif %}
+        </td>
+        <td>{{ p.cost_price|floatformat:0|intcomma }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="empty" style="padding:24px">ยังไม่มีอะไหล่</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  function filterRows(){
+    var q = document.getElementById("q").value.toLowerCase().trim();
+    document.querySelectorAll("#rows tr").forEach(function(tr){
+      var s = tr.getAttribute("data-s") || "";
+      tr.style.display = (!q || s.indexOf(q) > -1) ? "" : "none";
+    });
+  }
+
+  function openAdd(){
+    document.getElementById("addModal").hidden = false;
+    document.body.style.overflow = "hidden";
+    if(window.lucide) lucide.createIcons();
+  }
+  function closeAdd(){
+    document.getElementById("addModal").hidden = true;
+    document.body.style.overflow = "";
+  }
+  function ppPreview(input){
+    var box = document.getElementById("ppPreview");
+    box.innerHTML = "";
+    Array.prototype.forEach.call(input.files, function(f){
+      var img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.style.cssText = "width:84px;height:64px;object-fit:cover;border-radius:8px";
+      box.appendChild(img);
+    });
+  }
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeAdd(); });
+  // เปิด modal อัตโนมัติหลังเพิ่มหมวดหมู่กลับมา (?add=1)
+  if(location.search.indexOf("add=1") > -1) openAdd();
+</script>
+{% endblock %}
