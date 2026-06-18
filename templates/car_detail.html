@@ -145,9 +145,18 @@
     .dh-title{flex-direction:column;gap:10px}
     .dh-price{text-align:left}
   }
+
+  /* ===== ความสมูท: แท็บจางลงมา + เนื้อหาแต่ละแท็บ fade-in ตอนสลับ ===== */
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes cdDown{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+    @keyframes paneIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+    .tabbar{animation:cdDown .42s ease both}
+    .tabpane.on{animation:paneIn .34s cubic-bezier(.2,.7,.3,1)}
+  }
 </style>
 {% endblock %}
 
+{% block content_anim %}{% endblock %}   {# มีอนิเมชันเฉพาะหน้าแล้ว (แท็บ/เพน) #}
 {% block content %}
 
 <!-- ========== แท็บ + ปุ่มแก้ไข (ขวาสุด) ========== -->

@@ -317,7 +317,7 @@
     }
     @media(max-width:480px){.kpis{grid-template-columns:1fr}}
 
-    /* ================= Skeleton loading (ตอนเปลี่ยนหน้า) ================= */
+    /* ================= Skeleton loading (รูปแบบตามหน้าปลายทาง) ================= */
     .pg-skel{position:fixed;z-index:90;background:var(--bg);overflow:hidden;display:none;
              padding:22px 26px}
     .pg-skel.on{display:block}
@@ -325,20 +325,70 @@
     .sk{border-radius:8px;
         background:linear-gradient(90deg,var(--soft) 25%,var(--soft-2) 50%,var(--soft) 75%);
         background-size:200% 100%;animation:skSh 1.3s ease-in-out infinite}
+    .sk-line{height:13px;border-radius:7px}
+    .sk-line.w20{width:20%}.sk-line.w30{width:30%}.sk-line.w40{width:40%}.sk-line.w45{width:45%}
+    .sk-line.w60{width:60%}.sk-line.w70{width:70%}.sk-line.w90{width:90%}
+    /* toolbar */
     .sk-bar{display:flex;gap:12px;margin-bottom:18px}
     .sk-bar .sk{height:44px;border-radius:11px}
     .sk-bar .sk.grow{flex:1}
     .sk-bar .sk.btn{width:130px}
-    .sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+    /* การ์ดทั่วไป */
     .sk-card{background:var(--panel);border-radius:16px;padding:14px;
-             box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg);
-             display:flex;flex-direction:column;gap:11px}
-    .sk-card .sk-img{height:120px;border-radius:11px}
-    .sk-card .sk-line{height:13px}
-    .sk-card .sk-line.w70{width:70%} .sk-card .sk-line.w45{width:45%} .sk-card .sk-line.w90{width:90%}
+             box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+    /* variant: grid (การ์ดเรียงกริด — my_jobs/ตั้งค่า) */
+    .sk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+    .sk-grid .sk-card{display:flex;flex-direction:column;gap:11px}
+    .sk-img{height:120px;border-radius:11px}
+    /* variant: list (แถวรายการ — รถทั้งหมด/ตาราง) */
+    .sk-rows{display:flex;flex-direction:column;gap:10px}
+    .sk-row{display:flex;align-items:center;gap:14px;background:var(--panel);border-radius:14px;padding:14px;
+            box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+    .sk-thumb{width:64px;height:48px;border-radius:9px;flex-shrink:0}
+    .sk-rl{flex:1;display:flex;flex-direction:column;gap:9px;min-width:0}
+    .sk-pill{width:84px;height:26px;border-radius:999px;flex-shrink:0}
+    /* variant: dashboard (สรุป + KPI + โดนัท) */
+    .sk-strip{display:flex;gap:14px;margin-bottom:16px}
+    .sk-strip .sk{height:16px;width:150px}
+    .sk-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:18px}
+    .sk-kpi{display:flex;gap:12px;background:var(--panel);border-radius:16px;padding:16px;
+            box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+    .sk-ic{width:42px;height:42px;border-radius:12px;flex-shrink:0}
+    .sk-kl{flex:1;display:flex;flex-direction:column;gap:9px}
+    .sk-two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .sk-chart{display:flex;gap:20px;align-items:center}
+    .sk-circle{width:150px;height:150px;border-radius:50%;flex-shrink:0}
+    .sk-cl{flex:1;display:flex;flex-direction:column;gap:11px}
+    /* variant: kanban (คอลัมน์) */
+    .sk-kan{display:flex;gap:14px}
+    .sk-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:11px;background:var(--panel);
+            border-radius:14px;padding:13px;box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
+    .sk-kcard{height:62px;border-radius:10px}
+    /* variant: form (ฟอร์ม) */
+    .sk-form{max-width:780px}
+    .sk-field{display:flex;flex-direction:column;gap:8px;margin-bottom:15px}
+    .sk-input{height:40px;border-radius:10px}
+    /* variant: detail (รายละเอียดรถ 2 คอลัมน์) */
+    .sk-detail{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+    .sk-detail .sk-card{display:flex;flex-direction:column;gap:10px}
+    .sk-hero{height:230px;border-radius:12px;margin-bottom:6px}
     @media(max-width:860px){
       .pg-skel{padding:16px 14px}
       .sk-grid{grid-template-columns:1fr}
+      .sk-kpis,.sk-two,.sk-detail{grid-template-columns:1fr}
+      .sk-kan{flex-direction:column}
+    }
+
+    /* ===== Auto entrance reveal (ใช้ทุกหน้าที่ไม่ได้ทำอนิเมชันเอง) =====
+       มือถือ fade opacity อย่างเดียว (กันชน transform full-bleed) · เดสก์ท็อปเลื่อนขึ้นด้วย */
+    @media (prefers-reduced-motion:no-preference){
+      .auto-reveal > *{opacity:0;transition:opacity .5s ease}
+      .auto-reveal.revealed > *{opacity:1}
+    }
+    @media (prefers-reduced-motion:no-preference) and (min-width:861px){
+      .auto-reveal > *{transform:translateY(14px);
+                       transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.3,1)}
+      .auto-reveal.revealed > *{transform:none}
     }
 
     /* ================= Toast (แจ้งเตือนมุมขวาบน — ธีมมืดพรีเมียม) ================= */
@@ -383,6 +433,7 @@
     .toast .t-dismiss:hover{color:#fff}
     @media(max-width:560px){.toast-wrap{left:12px;right:12px;top:12px;width:auto}}
   </style>
+  <noscript><style>.auto-reveal > *{opacity:1 !important;transform:none !important}</style></noscript>
   {% block head_extra %}{% endblock %}
 </head>
 <body>
@@ -425,27 +476,14 @@
       </button>
     </header>
 
-    <div class="content">
+    <div class="content {% block content_anim %}auto-reveal{% endblock %}">
       {% block content %}{% endblock %}
     </div>
   </div>
 </div>
 
-<!-- Skeleton loading (โผล่ตอนกำลังเปลี่ยนหน้า) -->
-<div class="pg-skel" id="pgSkel" aria-hidden="true">
-  <div class="sk-bar">
-    <div class="sk grow"></div>
-    <div class="sk btn"></div>
-  </div>
-  <div class="sk-grid">
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w90"></div><div class="sk sk-line w45"></div></div>
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line w45"></div></div>
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w90"></div><div class="sk sk-line w45"></div></div>
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line w45"></div></div>
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w90"></div><div class="sk sk-line w45"></div></div>
-    <div class="sk-card"><div class="sk sk-img"></div><div class="sk sk-line w70"></div><div class="sk sk-line w45"></div></div>
-  </div>
-</div>
+<!-- Skeleton loading (JS เติมรูปแบบตามหน้าปลายทางตอนเปลี่ยนหน้า) -->
+<div class="pg-skel" id="pgSkel" aria-hidden="true"></div>
 
 <!-- Lucide icons (โหลดแบบ blocking เพื่อให้ lucide พร้อมก่อน script ถัดไป) -->
 <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
@@ -488,6 +526,22 @@
     if(collapsed) document.getElementById("sidebar").classList.add("collapsed");
     setToggleIcon(collapsed);          // วาด chevron ให้ถูกทิศ
     if(window.lucide) lucide.createIcons();   // แทน data-lucide ทั้งหน้าด้วย SVG
+  })();
+
+  // ---- Auto entrance reveal: บล็อกในเนื้อหาทยอยจางขึ้นตอนเข้าหน้า (ทุกหน้าที่เปิดใช้) ----
+  (function(){
+    var c = document.querySelector(".content.auto-reveal");
+    if(!c) return;
+    if(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+      c.classList.add("revealed"); return;       // ปิดตามค่าระบบ -> โชว์ทันที
+    }
+    var kids = c.children;
+    for(var i = 0; i < kids.length; i++){
+      kids[i].style.transitionDelay = (Math.min(i, 10) * 0.05).toFixed(2) + "s";
+    }
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      c.classList.add("revealed");
+    });});
   })();
 
   // ---- Toast แจ้งเตือนมุมขวาบน (ธีมมืดพรีเมียม) ----
@@ -561,9 +615,65 @@
   (function(){
     var sk = document.getElementById("pgSkel");
     if(!sk) return;
-    function showSkel(){
+
+    // ---- ตัวสร้างโครง skeleton แต่ละรูปแบบ ----
+    function rep(n, html){ var s = ""; for(var i = 0; i < n; i++) s += html; return s; }
+    var BAR = '<div class="sk-bar"><div class="sk grow"></div><div class="sk btn"></div></div>';
+    var BUILD = {
+      list: function(){
+        return BAR + '<div class="sk-rows">' + rep(7,
+          '<div class="sk-row"><div class="sk sk-thumb"></div>'
+          + '<div class="sk-rl"><div class="sk sk-line w40"></div><div class="sk sk-line w20"></div></div>'
+          + '<div class="sk sk-pill"></div></div>') + '</div>';
+      },
+      grid: function(){
+        return BAR + '<div class="sk-grid">' + rep(6,
+          '<div class="sk-card"><div class="sk sk-img"></div>'
+          + '<div class="sk sk-line w90"></div><div class="sk sk-line w45"></div></div>') + '</div>';
+      },
+      dashboard: function(){
+        return '<div class="sk-strip"><div class="sk"></div><div class="sk" style="width:90px"></div></div>'
+          + '<div class="sk-kpis">' + rep(5,
+            '<div class="sk-kpi"><div class="sk sk-ic"></div>'
+            + '<div class="sk-kl"><div class="sk sk-line w60"></div><div class="sk sk-line w40"></div></div></div>') + '</div>'
+          + '<div class="sk-two">' + rep(2,
+            '<div class="sk-card sk-chart"><div class="sk sk-circle"></div>'
+            + '<div class="sk-cl"><div class="sk sk-line w70"></div><div class="sk sk-line w90"></div>'
+            + '<div class="sk sk-line w60"></div><div class="sk sk-line w40"></div></div></div>') + '</div>';
+      },
+      kanban: function(){
+        return '<div class="sk-kan">' + rep(5,
+          '<div class="sk-col"><div class="sk sk-line w60"></div>'
+          + rep(3, '<div class="sk sk-kcard"></div>') + '</div>') + '</div>';
+      },
+      form: function(){
+        return '<div class="sk-card sk-form"><div class="sk sk-line w30" style="height:18px;margin-bottom:20px"></div>'
+          + rep(6, '<div class="sk-field"><div class="sk sk-line w20"></div><div class="sk sk-input"></div></div>')
+          + '<div class="sk-bar" style="margin:6px 0 0;justify-content:flex-end"><div class="sk btn"></div><div class="sk btn"></div></div></div>';
+      },
+      detail: function(){
+        return '<div class="sk-detail">'
+          + '<div class="sk-card"><div class="sk sk-hero"></div><div class="sk sk-line w70"></div><div class="sk sk-line w40"></div></div>'
+          + '<div class="sk-card">' + rep(6, '<div class="sk sk-line w90"></div>') + '</div></div>';
+      }
+    };
+
+    // ---- เดารูปแบบจาก path ปลายทาง ----
+    function variantFor(p){
+      p = p || "/";
+      if(p === "/") return "dashboard";
+      if(p.indexOf("/kanban") > -1) return "kanban";
+      if(p.indexOf("/new/") > -1 || p.indexOf("/edit/") > -1 || /\/(new|edit)\/?$/.test(p)) return "form";
+      if(p.indexOf("/my-jobs") > -1 || p.indexOf("/settings") > -1) return "grid";
+      if(/^\/cars\/[A-Za-z]{2}-?\d+/.test(p)) return "detail";   // car_detail (เช่น /cars/CB-0001/)
+      return "list";                                              // ตาราง/รายการ (รถทั้งหมด/ลูกค้า/อะไหล่/บัญชี ฯลฯ)
+    }
+
+    function showSkel(path){
       var c = document.querySelector(".content");
       if(!c) return;
+      var v = variantFor(path || location.pathname);
+      sk.innerHTML = (BUILD[v] || BUILD.list)();
       var r = c.getBoundingClientRect();
       sk.style.top = Math.max(0, r.top) + "px";
       sk.style.left = r.left + "px";
@@ -574,7 +684,7 @@
     function hideSkel(){ sk.classList.remove("on"); }
     window.showPageSkeleton = showSkel;
 
-    // คลิกลิงก์ภายในเว็บ -> โชว์ skeleton (ข้ามลิงก์นอก/แท็บใหม่/ดาวน์โหลด/#/modal)
+    // คลิกลิงก์ภายในเว็บ -> โชว์ skeleton ตามหน้าปลายทาง (ข้ามลิงก์นอก/แท็บใหม่/ดาวน์โหลด/#/modal)
     document.addEventListener("click", function(e){
       if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       var a = e.target.closest("a");
@@ -587,7 +697,7 @@
       try{ url = new URL(a.href, location.href); }catch(_){ return; }
       if(url.origin !== location.origin) return;
       if(url.href === location.href) return;          // ลิงก์หน้าเดิม
-      showSkel();
+      showSkel(url.pathname);
     });
 
     // ส่งฟอร์มที่พาไปหน้าใหม่ (filter/บันทึก) -> โชว์ skeleton (ข้ามที่ถูกยกเลิก เช่น confirm = ไม่)
@@ -595,7 +705,11 @@
       if(e.defaultPrevented) return;
       var f = e.target;
       if(f.hasAttribute("data-no-skel")) return;
-      showSkel();
+      // ฟอร์มกรอง (GET) อยู่หน้าเดิม -> ใช้รูปแบบหน้าปัจจุบัน · ฟอร์มบันทึกใช้ action ถ้ามี
+      var dest = location.pathname;
+      var act = f.getAttribute("action");
+      if(act && (f.method || "get").toLowerCase() === "get"){ try{ dest = new URL(act, location.href).pathname; }catch(_){} }
+      showSkel(dest);
     });
 
     // ซ่อน skeleton เมื่อหน้ากลับมาแสดง (รวม back/forward จาก bfcache)

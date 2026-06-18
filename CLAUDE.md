@@ -5,10 +5,12 @@
 >
 > **สถานะล่าสุด:** เฟส 1 เสร็จ + frontend พรีเมียม (โทนเทา-ครีม-ม่วง, liquid glass, Lucide), **ล็อกอิน + 6 บทบาท**,
 > backoffice เป็นหน้าเว็บ custom ครบ
-> **เซสชันล่าสุด (ดู §22):** ยกเครื่องลุคพรีเมียม + **popup ทุกฟอร์ม** + **ตั้งค่าเว็บไม่ต้องแก้โค้ด** (`SiteSetting` โลโก้/รายละเอียด),
-> **ปริ้น QR หลายคัน** (เลือกเลย์เอาต์/หน้า A4), **skeleton loading** ตอนเปลี่ยนหน้า,
-> **Dashboard ผู้บริหาร** — แถบสรุป (รถ/สาขา) + **KPI การเงิน 5 ใบ เห็นเฉพาะผู้บริหาร** (`is_exec`): เงินจม/กำไรคาด/ขายเดือนนี้/กำไรจริงเดือนนี้/หนี้ค้าง
-> ดูรายละเอียดที่ §5b (บทบาท), §13 (UI/auth), §14–§21 (โมดูลต่างๆ), **§22 (เซสชันล่าสุด)**
+> **เซสชันก่อน (ดู §22):** ยกเครื่องลุคพรีเมียม + popup ทุกฟอร์ม + ตั้งค่าเว็บไม่ต้องแก้โค้ด (`SiteSetting`),
+> ปริ้น QR หลายคัน, **Dashboard ผู้บริหาร** — KPI การเงิน 5 ใบ เห็นเฉพาะผู้บริหาร (`is_exec`)
+> **เซสชันล่าสุด (ดู §23):** ยกระดับ **อนิเมชัน/ความสมูททั้งเว็บ** (count-up, entrance reveal กลาง, โดนัทวาดกวาด, lightbox สแกน),
+> **skeleton loading แยกรูปแบบตามหน้า**, kanban โชว์**ผู้รับผิดชอบ**, accounting เพิ่ม**ยอดรายเดือน + ตัวกรองสาขา/ปี**
+> (แก้บั๊กยอดขาย: อิง `ScanLog` สเตป sold แทน `Sale`), หน้าสแกนบันทึกแล้วเด้งกลับ my_jobs · **ขึ้น GitHub แล้ว**
+> ดูรายละเอียดที่ §5b (บทบาท), §13 (UI/auth), §14–§22 (โมดูลต่างๆ), **§23 (เซสชันล่าสุด)**
 
 ---
 
@@ -634,3 +636,54 @@ sent_date/due_date/returned_date/**cost_record**(OneToOne→Cost)/created_by
 - **ชั้น 3** กราฟยอดขาย/กำไรรายเดือน 6 เดือน
 - **ชั้น 4** ความเคลื่อนไหวล่าสุด (ScanLog/Sale)
 - อื่นๆ: พิมพ์ใบ สคบ./ใบสเปกรถ (ดึง SiteSetting หัวเอกสาร) · LINE Login · PWA
+
+---
+
+## 23. สิ่งที่ทำแล้ว (เซสชันอนิเมชัน/ความสมูท + skeleton ตามหน้า + scan/kanban/accounting + GitHub)
+
+ยกระดับ "ความรู้สึก" ทั้งเว็บ (entrance/count-up/lightbox) + เพิ่มฟีเจอร์ kanban/accounting + ขึ้น GitHub
+
+**อนิเมชันตัวเลข count-up (reusable pattern)** — นับ 0→ค่าจริง easeOutCubic + คอมมาวิ่ง, ฿/หน่วยอยู่นอก span
+- ใช้ที่: Dashboard KPI การเงิน 5 ใบ (`.fk-amt`) · เลขกลางโดนัท · หน้า accounting KPI 4 ใบ (`.acc-amt`)
+- แพตเทิร์น: หุ้มเลขใน `<span class="x-amt" data-count="{{ ค่า|floatformat:0 }}">{{ ค่า|intcomma }}</span>` + JS `setTimeout` ทยอย + `toLocaleString('en-US')` · เคารพ `prefers-reduced-motion`
+
+**Dashboard อนิเมชัน (dashboard.html)**
+- โดนัท: **วาดกวาดเข้าตามเข็ม** (transition `stroke-dasharray` เริ่มที่ `.charts.pre` ยาว 0 → JS ถอด `.pre` หลัง ~320ms ให้ sync กับบล็อก) + วงเด้ง + legend ทยอย + เลขกลางนับ
+- ทั้งหน้า: บล็อกไหลขึ้นทีละชั้น (`dashUp` stagger: แถบสรุป→KPI→โดนัท→รถต้องรีบจัดการ)
+- ⚠️ **บั๊กที่แก้:** `.charts` เป็น full-bleed มือถือ (`transform:translateX(-50%)`) แต่ `dashUp` คุม transform ด้วย → ลบ translateX ทำกราฟหลุดขอบ · แก้ด้วย `@media ≤860px` ให้ `.charts` ใช้ `dashFade` (opacity-only)
+
+**ระบบ entrance reveal กลาง (base.html) — ทุกหน้าอัตโนมัติ**
+- `.content` ได้คลาส `auto-reveal` ผ่าน `{% block content_anim %}` (default เปิด) → JS ตั้ง `transition-delay` ต่อบล็อกลูกแล้วเติม `.revealed` ให้ทยอยจางขึ้น
+- **กัน full-bleed:** มือถือ fade **opacity อย่างเดียว**, เลื่อน `translateY` เฉพาะ ≥861px (กัน transform ชน) + `<noscript>` fallback
+- **opt-out** 5 หน้าที่มีอนิเมชันเฉพาะตัว: dashboard/car_list/car_detail/car_form/qr_print (ใส่ `{% block content_anim %}{% endblock %}`)
+
+**ความสมูทเฉพาะหน้า**
+- **car_list:** การ์ดทยอยไหลขึ้น (nth-child) · แผงตัวกรอง**สไลด์**เปิด/ปิด (max-height+opacity แทน display:none) · ค้นหา/แท็บกรองแบบ**จางเข้า-ออก** (`.filtering-out`)
+- **car_detail:** แท็บจางลงมา + **เนื้อหาแต่ละแท็บ fade-in** ตอนสลับ (`paneIn`)
+- **car_form:** การ์ด 6 ส่วนทยอยขึ้น (`cfUp`) + โฟกัสช่องกรอกนุ่ม (transition border/shadow)
+- **qr_print:** การ์ดเด้งเข้า + เลือกการ์ดยกตัว/ติ๊กเด้ง + พื้นหลัง popup จางเข้า
+
+**หน้าสแกน (scan.html / scan_submit)**
+- บันทึกสำเร็จ → **redirect ไป `my_jobs`** + `messages.success` (toast) แทนค้างหน้าเดิม
+- **กดดูรูป/วิดีโอในประวัติ = lightbox popup** (เดิมเปิดแท็บใหม่) — เปลี่ยน `<a target=_blank>` เป็น `<button onclick="openLightbox">` (กันชน skeleton), วิดีโอเล่นได้, ปิดด้วย ✕/พื้นหลัง/Esc, ปิดแล้วล้าง DOM หยุดวิดีโอ
+
+**Skeleton loading: รูปแบบตามหน้าปลายทาง (base.html)** — เดิมกริดเดียวทุกหน้า ดูสับสน
+- JS `variantFor(path)` เดารูปแบบจาก URL → เติม HTML โครงที่ตรง: **dashboard**(KPI+โดนัท) · **list**(แถวตาราง) · **grid**(การ์ด) · **detail**(2 คอลัมน์) · **form**(ช่องกรอก) · **kanban**(คอลัมน์)
+- โครงใช้สี/เงา/มุมตามธีมการ์ดจริง · ดักทั้งคลิกลิงก์ + submit ฟอร์ม
+
+**บอร์ดตามสเตป (kanban) — ผู้รับผิดชอบ**
+- การ์ดรถโชว์ชิป **คนล่าสุดที่ทำงาน** (`worker_name` ล่าสุดจาก `ScanLog`) · view สร้าง map `code→worker` ด้วย query เดียว (ไม่ N+1) แล้ว set `c.handler`
+- > ระบบยังไม่มีมอบหมายรถให้ "คน" รายตัว (สเตปผูก *บทบาท* ผ่าน `STAGE_ROLES`); "ผู้รับผิดชอบ" = คนที่สแกนเปลี่ยนสเตปล่าสุด (อาจเป็นคนสเตปก่อนหน้า) — เลือกไว้แบบนี้
+
+**ภาพรวมการเงิน (accounting) — ยอดรายเดือน + ตัวกรอง**
+- ตัวกรอง **สาขา + ปี** (GET, auto-submit) กรองทั้งหน้า
+- ตาราง **ยอดรายเดือน** 12 เดือน (คันขาย/ยอดขาย/กำไรจริง + รวมทั้งปี) ของปีที่เลือก
+- ⚠️ **บั๊กที่แก้ (สำคัญ):** เดิมยอดรายเดือน + Dashboard "ขายเดือนนี้/กำไรจริงเดือนนี้" อิง `Sale`(status=sold) — แต่ระบบขายผ่าน**สแกนเปลี่ยนสเตป sold ไม่มีใบขาย** → ได้ 0 · แก้เป็นอิง **รถ sold + วันที่จาก `ScanLog`(stage='sold')** (fallback log ล่าสุด) ตรงกับคอลัมน์ "ขายแล้ว" · รองรับทั้งขายแบบสแกนและใบขาย (Sale sync ก็เรียก change_stage สร้าง sold log)
+- > **บทเรียน:** "วันที่ขาย" ของรถ = `ScanLog` ที่เปลี่ยนเป็นสเตป `sold` (ระบบไม่มีฟิลด์ sold_date) — ใช้ที่นี่เป็นมาตรฐาน
+
+**ขึ้น GitHub** — `git init` + commit แรก + push ไป `github.com/Wattanakit27/oxletautocar` (branch main)
+- `.gitignore` กัน `.env`/`db.sqlite3`/`venv/`/`media/` ครบ (เพิ่ม `cf.out`/`cf.err`) — ยืนยัน .env ไม่หลุด
+- README เพิ่มวิธีรัน `run-mobile.ps1` (cloudflared tunnel ทดสอบมือถือ/กล้องสแกน) · FEATURES_100 มาร์ก ~45 ข้อเสร็จ
+- รอบหน้าแก้โค้ด: `git add -A && git commit -m "..." && git push`
+
+**ทดสอบผ่าน:** render ทุกหน้า 200 · count-up/skeleton variant/auto-reveal opt-in-out · scan redirect+lightbox · kanban handler · accounting filter+ยอดรายเดือน (มิ.ย.2026 = 2 คัน 1,298,990 กำไร 144,390 ตรง Dashboard) · ทุกบทบาท 200/403 ถูก

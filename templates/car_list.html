@@ -2,6 +2,7 @@
 {% load humanize %}
 {% block title %}รถทั้งหมด · Oxlet Auto{% endblock %}
 {% block pagetitle %}รถทั้งหมด{% endblock %}
+{% block content_anim %}{% endblock %}   {# มีอนิเมชันเฉพาะหน้าแล้ว #}
 
 {% block head_extra %}
 <style>
@@ -28,10 +29,11 @@
   .filter-btn .lbl{display:inline}
 
   /* ===== แผงตัวกรอง (พับได้) ===== */
-  .lc-filters{display:none;grid-template-columns:repeat(4,1fr);gap:12px;background:var(--panel);
-    border:none;border-radius:16px;padding:16px;margin-bottom:16px;
+  .lc-filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;background:var(--panel);
+    border:none;border-radius:16px;margin-bottom:0;
+    max-height:0;opacity:0;overflow:hidden;padding:0 16px;box-shadow:none}
+  .lc-filters.open{max-height:520px;opacity:1;padding:16px;margin-bottom:16px;
     box-shadow:0 1px 3px var(--shadow),0 10px 28px var(--shadow-lg)}
-  .lc-filters.open{display:grid}
   .ff{display:flex;flex-direction:column;gap:5px;min-width:0}
   .ff label{font-size:11px;color:var(--mut);font-weight:600;padding-left:2px}
   .ff select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);
@@ -100,6 +102,35 @@
     .lc-filters{grid-template-columns:1fr 1fr}
   }
   @media(max-width:480px){.lc-filters{grid-template-columns:1fr}}
+
+  /* ===== ความสมูท: เข้าหน้า + สไลด์ตัวกรอง + กรองนุ่ม ===== */
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes lcUp{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+    @keyframes lcDown{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+    .lc-tabs{animation:lcDown .45s ease both}
+    .lc-bar{animation:lcDown .45s ease .05s both}
+    /* แผงตัวกรองสไลด์เปิด/ปิด */
+    .lc-filters{transition:max-height .34s cubic-bezier(.3,.7,.3,1),opacity .26s ease,
+                padding .34s ease,margin .34s ease}
+    /* การ์ดรถทยอยไหลขึ้น */
+    .clist .crow{animation:lcUp .5s cubic-bezier(.2,.7,.3,1) both}
+    .clist .crow:nth-child(1){animation-delay:.03s}
+    .clist .crow:nth-child(2){animation-delay:.07s}
+    .clist .crow:nth-child(3){animation-delay:.11s}
+    .clist .crow:nth-child(4){animation-delay:.15s}
+    .clist .crow:nth-child(5){animation-delay:.19s}
+    .clist .crow:nth-child(6){animation-delay:.23s}
+    .clist .crow:nth-child(7){animation-delay:.27s}
+    .clist .crow:nth-child(8){animation-delay:.31s}
+    .clist .crow:nth-child(9){animation-delay:.35s}
+    .clist .crow:nth-child(10){animation-delay:.39s}
+    .clist .crow:nth-child(11){animation-delay:.43s}
+    .clist .crow:nth-child(12){animation-delay:.47s}
+    .clist .crow:nth-child(n+13){animation-delay:.5s}
+    /* กรอง (ค้นหา/แท็บ) ให้แถวจางเข้า-ออกนุ่ม แทนการกระตุก */
+    .clist .crow{transition:box-shadow .15s,transform .15s,opacity .22s ease}
+    .crow.filtering-out{opacity:0;transform:translateY(6px)}
+  }
 </style>
 {% endblock %}
 
@@ -232,7 +263,17 @@
     document.querySelectorAll(".crow[data-search]").forEach(function(row){
       var okFlag = curFlag === "all" || row.getAttribute("data-flag") === curFlag;
       var okText = row.getAttribute("data-search").toLowerCase().indexOf(q) !== -1;
-      row.style.display = (okFlag && okText) ? "" : "none";
+      var show = okFlag && okText;
+      if(show){
+        if(row.style.display === "none") row.style.display = "";
+        // เฟรมถัดไปค่อยถอดคลาส -> ให้ opacity transition จาง 'เข้า'
+        requestAnimationFrame(function(){ row.classList.remove("filtering-out"); });
+      }else{
+        row.classList.add("filtering-out");                       // จาง 'ออก' ก่อน
+        setTimeout(function(){
+          if(row.classList.contains("filtering-out")) row.style.display = "none";
+        }, 200);
+      }
     });
   }
   function toggleFilters(){

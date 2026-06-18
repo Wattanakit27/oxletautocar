@@ -16,28 +16,58 @@
   .acc-tbl tbody tr:hover td{background:var(--soft)}
   .pos{color:var(--ok);font-weight:600} .neg{color:var(--red);font-weight:600}
   .sec-head{font-weight:600;font-size:15px;margin:0 0 12px}
+  .sec-head .mut{font-weight:500;font-size:12.5px;color:var(--mut)}
+
+  /* แถบตัวกรอง */
+  .acc-filter{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px;margin-bottom:16px}
+  .acc-ff{display:flex;flex-direction:column;gap:4px}
+  .acc-ff label{font-size:12px;color:var(--mut);font-weight:600}
+  .acc-ff select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);
+    font-size:13.5px;color:var(--ink);font-family:inherit;min-width:140px;cursor:pointer}
+  .acc-ff select:focus{border-color:var(--blue);outline:none}
+  .acc-clear a{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--mut);font-weight:600;padding-bottom:9px}
+  .acc-clear a:hover{color:var(--red)}
+  .acc-clear svg{width:14px;height:14px}
 </style>
 {% endblock %}
 
 {% block content %}
 
+<!-- ตัวกรอง: สาขา + ปี -->
+<form method="get" class="acc-filter">
+  <div class="acc-ff">
+    <label>สาขา</label>
+    <select name="branch" onchange="this.form.submit()">
+      <option value="">ทุกสาขา</option>
+      {% for k, n in branches %}<option value="{{ k }}" {% if cur_branch == k %}selected{% endif %}>{{ n }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="acc-ff">
+    <label>ปี (ยอดรายเดือน)</label>
+    <select name="year" onchange="this.form.submit()">
+      {% for y in years %}<option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if cur_branch %}<div class="acc-clear"><a href="{% url 'accounting' %}"><i data-lucide="x"></i> ล้างตัวกรอง</a></div>{% endif %}
+</form>
+
 <!-- KPI การเงินระดับบริษัท -->
 <div class="kpis">
   <div class="kpi">
     <div class="lab">เงินจมในสต็อก ({{ tot.stock_count }} คัน)</div>
-    <div class="val">{{ tot.stock_capital|floatformat:0|intcomma }} <span class="unit">฿</span></div>
+    <div class="val"><span class="acc-amt" data-count="{{ tot.stock_capital|floatformat:0 }}">{{ tot.stock_capital|floatformat:0|intcomma }}</span> <span class="unit">฿</span></div>
   </div>
   <div class="kpi">
     <div class="lab">กำไรคาด (ยังไม่ขาย)</div>
-    <div class="val {% if tot.proj_profit < 0 %}red{% endif %}">{{ tot.proj_profit|floatformat:0|intcomma }} <span class="unit">฿</span></div>
+    <div class="val {% if tot.proj_profit < 0 %}red{% endif %}"><span class="acc-amt" data-count="{{ tot.proj_profit|floatformat:0 }}">{{ tot.proj_profit|floatformat:0|intcomma }}</span> <span class="unit">฿</span></div>
   </div>
   <div class="kpi">
     <div class="lab">กำไรจริง (ขายแล้ว {{ tot.sold_count }} คัน)</div>
-    <div class="val {% if tot.real_profit < 0 %}red{% endif %}">{{ tot.real_profit|floatformat:0|intcomma }} <span class="unit">฿</span></div>
+    <div class="val {% if tot.real_profit < 0 %}red{% endif %}"><span class="acc-amt" data-count="{{ tot.real_profit|floatformat:0 }}">{{ tot.real_profit|floatformat:0|intcomma }}</span> <span class="unit">฿</span></div>
   </div>
   <div class="kpi">
     <div class="lab">หนี้คงค้างรวม</div>
-    <div class="val {% if tot.debt_out > 0 %}red{% endif %}">{{ tot.debt_out|floatformat:0|intcomma }} <span class="unit">฿</span></div>
+    <div class="val {% if tot.debt_out > 0 %}red{% endif %}"><span class="acc-amt" data-count="{{ tot.debt_out|floatformat:0 }}">{{ tot.debt_out|floatformat:0|intcomma }}</span> <span class="unit">฿</span></div>
   </div>
 </div>
 
@@ -78,6 +108,32 @@
   </table>
 </div>
 
+<!-- ยอดรายเดือน (ปีที่เลือก) -->
+<div class="card" style="margin-bottom:18px">
+  <div class="sec-head">ยอดขาย / กำไรจริง รายเดือน <span class="mut">· ปี {{ year }}{% if cur_branch %} · เฉพาะสาขาที่เลือก{% endif %}</span></div>
+  <table class="acc-tbl">
+    <thead>
+      <tr><th>เดือน</th><th>ขายแล้ว (คัน)</th><th>ยอดขายรวม</th><th>กำไรจริง</th></tr>
+    </thead>
+    <tbody>
+      {% for m in months %}
+      <tr {% if not m.count %}style="opacity:.5"{% endif %}>
+        <td>{{ m.name }}</td>
+        <td>{{ m.count }}</td>
+        <td>{{ m.value|floatformat:0|intcomma }}</td>
+        <td class="{% if m.profit < 0 %}neg{% elif m.profit > 0 %}pos{% endif %}">{{ m.profit|floatformat:0|intcomma }}</td>
+      </tr>
+      {% endfor %}
+      <tr class="total">
+        <td>รวมทั้งปี</td>
+        <td>{{ month_tot.count }}</td>
+        <td>{{ month_tot.value|floatformat:0|intcomma }}</td>
+        <td class="{% if month_tot.profit < 0 %}neg{% else %}pos{% endif %}">{{ month_tot.profit|floatformat:0|intcomma }}</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
 <!-- รถที่มีหนี้คงค้าง (ติดตาม) -->
 <div class="card">
   <div class="sec-head">รถที่มีหนี้คงค้าง ({{ debt_cars|length }})</div>
@@ -98,4 +154,31 @@
   </table>
 </div>
 
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ตัวเลข KPI การเงินนับวิ่งขึ้น (count-up) + คอมมาหลักพัน
+  (function(){
+    var els = document.querySelectorAll('.kpis [data-count]');
+    if(!els.length) return;
+    if(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var fmt = function(n){ return Math.round(n).toLocaleString('en-US'); };
+    var easeOut = function(t){ return 1 - Math.pow(1 - t, 3); };
+    els.forEach(function(el, i){
+      var target = parseFloat(el.getAttribute('data-count')) || 0;
+      el.textContent = fmt(0);
+      var dur = 1000, delay = 160 + i * 90, t0 = null;
+      setTimeout(function(){
+        requestAnimationFrame(function step(ts){
+          if(t0 === null) t0 = ts;
+          var p = Math.min((ts - t0) / dur, 1);
+          el.textContent = fmt(target * easeOut(p));
+          if(p < 1) requestAnimationFrame(step);
+          else el.textContent = fmt(target);
+        });
+      }, delay);
+    });
+  })();
+</script>
 {% endblock %}

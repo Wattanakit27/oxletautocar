@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{% if mode == "edit" %}แก้ไข {{ car.code }}{% else %}เพิ่มรถใหม่{% endif %} · Oxlet Auto{% endblock %}
 {% block pagetitle %}{% if mode == "edit" %}แก้ไขข้อมูลรถ · {{ car.code }}{% else %}เพิ่มรถใหม่{% endif %}{% endblock %}
+{% block content_anim %}{% endblock %}   {# มีอนิเมชันเฉพาะหน้าแล้ว (การ์ดทยอย) #}
 
 {% block head_extra %}
 <style>
@@ -135,6 +136,20 @@
   .cf-modal-act .btn{flex:1;justify-content:center}
   @keyframes cfFade{from{opacity:0}to{opacity:1}}
   @keyframes cfPop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* ===== ความสมูท: การ์ดทยอยไหลขึ้น + โฟกัสนุ่ม ===== */
+  .frm input,.frm select,.frm textarea{transition:border-color .15s ease,box-shadow .18s ease,background-color .15s ease}
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes cfUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .cf-stack > .card,.cf-stack > .cf-row2{animation:cfUp .5s cubic-bezier(.2,.7,.3,1) both}
+    .cf-stack > :nth-child(1){animation-delay:.04s}
+    .cf-stack > :nth-child(2){animation-delay:.10s}
+    .cf-stack > :nth-child(3){animation-delay:.16s}
+    .cf-stack > :nth-child(4){animation-delay:.22s}
+    .cf-stack > :nth-child(5){animation-delay:.28s}
+    .cf-stack > :nth-child(6){animation-delay:.34s}
+    .cf-stack > :nth-child(n+7){animation-delay:.40s}
+  }
 </style>
 {% endblock %}
 

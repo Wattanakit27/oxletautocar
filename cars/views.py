@@ -29,7 +29,7 @@ from .line import notify_stage_change
 from .models import (
     Branch, Car, CarBrand, CarPhoto, Cost, Customer, Debt, FinanceCompany,
     Giveaway, InsuranceCompany, LedgerEntry, Part, PartCategory, PartPhoto,
-    RepairShop, Sale, ScanMedia, SiteSetting, StockMovement, SubletJob,
+    RepairShop, Sale, ScanLog, ScanMedia, SiteSetting, StockMovement, SubletJob,
     branch_pairs, get_profile,
 )
 from .roles import role_required
@@ -138,29 +138,39 @@ def dashboard(request):
         all_cars = Car.objects.prefetch_related("ledger", "debts")
         stock_capital = proj_profit = debt_out_total = 0
         profit_by_car = {}              # code -> กำไรสุทธิต่อคัน (ใช้รวมกำไรเดือนนี้)
+        sold_cars = []                  # รถที่ขายแล้ว (code, sell, profit)
         for car in all_cars:
             led_exp = sum(e.amount for e in car.ledger.all() if e.kind == "expense")
             led_inc = sum(e.amount for e in car.ledger.all() if e.kind == "income")
             debt_out_total += sum(d.total - d.paid for d in car.debts.all())
             cost_total = car.cost_buy + car.intake_cost + car.cost_recon + led_exp
-            profit = (car.price_final or car.price_sell) + led_inc - cost_total
+            sell = car.price_final or car.price_sell
+            profit = sell + led_inc - cost_total
             profit_by_car[car.code] = profit
             if car.status == "sold" or car.stage == "sold":
-                pass
+                sold_cars.append({"code": car.code, "sell": sell, "profit": profit})
             else:
                 stock_capital += cost_total
                 proj_profit += profit
 
-        # ขายเดือนนี้ (ใบขายสถานะ "ขายแล้ว" ที่อัปเดตในเดือนปัจจุบัน — เวลาไทย)
+        # ขายเดือนนี้ = รถที่ขายแล้ว ซึ่งวันที่เปลี่ยนเป็นสเตป 'sold' อยู่ในเดือนปัจจุบัน (เวลาไทย)
         now = timezone.localtime()
-        sold_qs = Sale.objects.filter(
-            status="sold", updated_at__year=now.year, updated_at__month=now.month,
-        )
-        sold_codes = set(sold_qs.values_list("car_id", flat=True))   # รถไม่ซ้ำ
-        sold_month_count = len(sold_codes)
-        sold_month_value = sum(s.price_final for s in sold_qs)
-        # กำไรจริงเดือนนี้ = รวมกำไรสุทธิของรถที่ขายเดือนนี้
-        month_profit = sum(profit_by_car.get(code, 0) for code in sold_codes)
+        sold_date, latest_log = {}, {}
+        for sl in ScanLog.objects.order_by("-created_at").values("car_id", "stage", "created_at"):
+            latest_log.setdefault(sl["car_id"], sl["created_at"])
+            if sl["stage"] == "sold":
+                sold_date.setdefault(sl["car_id"], sl["created_at"])
+        sold_month_count = 0
+        sold_month_value = month_profit = 0
+        for sc in sold_cars:
+            dt = sold_date.get(sc["code"]) or latest_log.get(sc["code"])
+            if not dt:
+                continue
+            lt = timezone.localtime(dt)
+            if lt.year == now.year and lt.month == now.month:
+                sold_month_count += 1
+                sold_month_value += sc["sell"]
+                month_profit += sc["profit"]
 
         fin = {
             "stock_capital": stock_capital,
@@ -290,6 +300,14 @@ def qr_print_sheet(request):
 @role_required(roles.can_view_admin)
 def kanban(request):
     cars = list(Car.objects.exclude(status="sold"))
+    # ผู้รับผิดชอบ = คนล่าสุดที่ทำงานกับรถคันนั้น (worker ล่าสุดจาก ScanLog)
+    latest_worker = {}
+    for sl in ScanLog.objects.order_by("-created_at").values("car_id", "worker_name"):
+        wn = (sl["worker_name"] or "").strip()
+        if wn and sl["car_id"] not in latest_worker:
+            latest_worker[sl["car_id"]] = wn
+    for c in cars:
+        c.handler = latest_worker.get(c.code)
     columns = []
     for key, name, icon in C.STAGES:
         items = [c for c in cars if c.stage == key]
@@ -333,7 +351,9 @@ def scan_submit(request, code):
     if should_notify:
         notify_stage_change(car, worker_name=actor)
 
-    return redirect(f"{request.path.rsplit('/submit/', 1)[0]}/?done={stage}")
+    # บันทึกสำเร็จ -> กลับไปหน้า "งานของฉัน" พร้อมแจ้งเตือน (toast)
+    messages.success(request, f"บันทึกงาน {car.code} เรียบร้อย — สเตปปัจจุบัน: {car.stage_name}")
+    return redirect("my_jobs")
 
 
 def _save_photos(request, car):
@@ -692,19 +712,35 @@ def debt_delete(request, pk):
     return redirect("car_detail", code=code)
 
 
+TH_MONTHS_ABBR = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.",
+                  "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+
+
 @role_required(roles.can_view_finance)
 def accounting_overview(request):
-    """บัญชีระดับสูง — รวม P&L ทุกคันเป็นภาพบริษัท/สาขา (เงินจม/กำไรคาด/กำไรจริง/หนี้ค้าง)"""
+    """บัญชีระดับสูง — รวม P&L ทุกคันเป็นภาพบริษัท/สาขา + ยอดรายเดือน · กรองสาขา/ปี"""
+    branch_pairs_all = branch_pairs(active_only=False)
+    valid_branches = {b for b, _ in branch_pairs_all}
+
+    # ===== ตัวกรอง =====
+    branch_f = (request.GET.get("branch") or "").strip().upper()
+    if branch_f not in valid_branches:
+        branch_f = ""
+
     cars = Car.objects.prefetch_related("ledger", "debts")
+    if branch_f:
+        cars = cars.filter(branch=branch_f)
 
     # accumulator ต่อสาขา
     rows = {b: {
         "key": b, "name": n, "stock_count": 0, "stock_capital": 0,
         "proj_profit": 0, "sold_count": 0, "real_profit": 0,
         "debt_out": 0, "t2l_sum": 0, "t2l_n": 0,
-    } for b, n in branch_pairs(active_only=False)}
+    } for b, n in branch_pairs_all}
 
     debt_cars = []
+    profit_by_car = {}          # code -> กำไรสุทธิ (ใช้รวมยอดรายเดือน)
+    sold_cars = []              # รถที่ขายแล้ว (ใช้รวมยอดรายเดือน)
     for car in cars:
         r = rows.get(car.branch)
         # คำนวณจาก prefetch (ไม่ยิง query ต่อคัน)
@@ -714,6 +750,9 @@ def accounting_overview(request):
         cost_total = car.cost_buy + car.intake_cost + car.cost_recon + led_exp
         sell = car.price_final or car.price_sell
         profit = sell + led_inc - cost_total
+        profit_by_car[car.code] = profit
+        if car.status == "sold" or car.stage == "sold":
+            sold_cars.append({"code": car.code, "sell": sell, "profit": profit})
 
         if debt_out > 0:
             debt_cars.append({"car": car, "out": debt_out})
@@ -734,6 +773,8 @@ def accounting_overview(request):
 
     branch_rows = []
     for r in rows.values():
+        if branch_f and r["key"] != branch_f:
+            continue
         r["t2l_avg"] = round(r["t2l_sum"] / r["t2l_n"], 1) if r["t2l_n"] else None
         branch_rows.append(r)
 
@@ -743,10 +784,55 @@ def accounting_overview(request):
 
     debt_cars.sort(key=lambda x: x["out"], reverse=True)
 
+    # ===== ยอดรายเดือน (ปีที่เลือก) — อิงใบขายสถานะ "ขายแล้ว" =====
+    now = timezone.localtime()
+    try:
+        year = int(request.GET.get("year") or now.year)
+    except (TypeError, ValueError):
+        year = now.year
+
+    months = [{"m": i + 1, "name": TH_MONTHS_ABBR[i], "count": 0, "value": 0, "profit": 0}
+              for i in range(12)]
+
+    # วันที่ขายของแต่ละคัน = ScanLog ที่เปลี่ยนเป็นสเตป 'sold' (ล่าสุด) · fallback: log ล่าสุดใดๆ
+    sold_date, latest_log = {}, {}
+    for sl in ScanLog.objects.order_by("-created_at").values("car_id", "stage", "created_at"):
+        latest_log.setdefault(sl["car_id"], sl["created_at"])
+        if sl["stage"] == "sold":
+            sold_date.setdefault(sl["car_id"], sl["created_at"])
+
+    years_set = {now.year, year}
+    for sc in sold_cars:
+        dt = sold_date.get(sc["code"]) or latest_log.get(sc["code"])
+        if not dt:
+            continue
+        lt = timezone.localtime(dt)
+        years_set.add(lt.year)
+        if lt.year != year:
+            continue
+        mrow = months[lt.month - 1]
+        mrow["count"] += 1
+        mrow["value"] += sc["sell"]
+        mrow["profit"] += sc["profit"]
+
+    month_tot = {
+        "count": sum(m["count"] for m in months),
+        "value": sum(m["value"] for m in months),
+        "profit": sum(m["profit"] for m in months),
+    }
+    years = sorted(years_set, reverse=True)
+
     return render(request, "accounting.html", {
         "branch_rows": branch_rows,
         "tot": tot,
         "debt_cars": debt_cars,
+        "branches": branch_pairs_all,
+        "cur_branch": branch_f,
+        "year": year,
+        "years": years,
+        "months": months,
+        "month_tot": month_tot,
+        "single_branch": bool(branch_f),
     })
 
 

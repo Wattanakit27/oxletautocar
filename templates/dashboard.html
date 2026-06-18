@@ -2,6 +2,7 @@
 {% load humanize %}
 {% block title %}Dashboard · Oxlet Auto{% endblock %}
 {% block pagetitle %}Oxlet Auto · Dashboard{% endblock %}
+{% block content_anim %}{% endblock %}   {# มีอนิเมชันเฉพาะหน้าแล้ว #}
 {% block head_extra %}
 <style>
   /* ===== แถบสรุประบบ ===== */
@@ -48,6 +49,46 @@
   .lg-dot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
   .lg-row .lg-n{margin-left:auto;color:var(--mut);font-weight:600;white-space:nowrap}
   .donut-empty{flex:1;color:var(--mut);text-align:center;padding:30px 0}
+
+  /* ===== อนิเมชันทั้งหน้า: บล็อกไหลขึ้นทีละชั้น (stagger) ===== */
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes dashUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+    .content > .ov-strip,
+    .content > .charts,
+    .content > .urgent,
+    .fin-kpis .fk{animation:dashUp .55s cubic-bezier(.2,.7,.3,1) both}
+    .content > .ov-strip{animation-delay:.02s}
+    .fin-kpis .fk:nth-child(1){animation-delay:.08s}
+    .fin-kpis .fk:nth-child(2){animation-delay:.14s}
+    .fin-kpis .fk:nth-child(3){animation-delay:.20s}
+    .fin-kpis .fk:nth-child(4){animation-delay:.26s}
+    .fin-kpis .fk:nth-child(5){animation-delay:.32s}
+    .content > .charts{animation-delay:.30s}
+    .content > .urgent{animation-delay:.42s}
+    /* การ์ดรถต้องรีบจัดการ ทยอยโผล่ */
+    .ug{animation:dashUp .5s cubic-bezier(.2,.7,.3,1) both}
+    .ug:nth-child(1){animation-delay:.50s} .ug:nth-child(2){animation-delay:.56s}
+    .ug:nth-child(3){animation-delay:.62s} .ug:nth-child(4){animation-delay:.68s}
+    .ug:nth-child(5){animation-delay:.74s} .ug:nth-child(6){animation-delay:.80s}
+    .ug:nth-child(7){animation-delay:.86s} .ug:nth-child(8){animation-delay:.92s}
+  }
+  /* มือถือ: .charts ใช้ full-bleed (transform:translateX) -> อนิเมชันต้องไม่แตะ transform
+     ไม่งั้นจะลบ translateX ทิ้ง ทำให้กราฟเลื่อนหลุดไปขวา ตกขอบจอ */
+  @media (prefers-reduced-motion:no-preference) and (max-width:860px){
+    @keyframes dashFade{from{opacity:0}to{opacity:1}}
+    .content > .charts{animation:dashFade .55s ease .30s both}
+  }
+
+  /* ===== อนิเมชันโดนัท (วาดกวาดเข้า + วงเด้ง) ===== */
+  @media (prefers-reduced-motion:no-preference){
+    .donut-seg{transition:stroke-dasharray 1.05s cubic-bezier(.45,0,.2,1)}
+    .donut-wrap{transition:opacity .55s ease,transform .55s cubic-bezier(.34,1.25,.5,1)}
+    .charts.pre .donut-seg{stroke-dasharray:0 440 !important}   /* เริ่มจากซ่อน (ยาว 0) */
+    .charts.pre .donut-wrap{opacity:0;transform:scale(.9)}
+    .lg-row{opacity:0;transform:translateX(6px);transition:opacity .4s ease,transform .4s ease}
+    .charts.pre .lg-row{opacity:0;transform:translateX(6px)}
+    .charts:not(.pre) .lg-row{opacity:1;transform:none}
+  }
   @media(max-width:980px){.charts{grid-template-columns:1fr}}
   /* มือถือ: โดนัทขนาดเดิม (ซ้าย) + legend อยู่แถวเดียวกันชิดข้างๆ ไม่ยืดไปติดขอบ */
   @media(max-width:560px){
@@ -124,7 +165,7 @@
     <div class="fk-ic blue"><i data-lucide="banknote"></i></div>
     <div class="fk-body">
       <div class="fk-lab">เงินจมในสต็อก</div>
-      <div class="fk-val">฿{{ fin.stock_capital|floatformat:0|intcomma }}</div>
+      <div class="fk-val">฿<span class="fk-amt" data-count="{{ fin.stock_capital|floatformat:0 }}">{{ fin.stock_capital|floatformat:0|intcomma }}</span></div>
       <div class="fk-sub">ทุนรวมรถที่ยังไม่ขาย</div>
     </div>
   </div>
@@ -132,7 +173,7 @@
     <div class="fk-ic violet"><i data-lucide="trending-up"></i></div>
     <div class="fk-body">
       <div class="fk-lab">กำไรคาด (ทั้งสต็อก)</div>
-      <div class="fk-val {% if fin.proj_profit < 0 %}neg{% endif %}">฿{{ fin.proj_profit|floatformat:0|intcomma }}</div>
+      <div class="fk-val {% if fin.proj_profit < 0 %}neg{% endif %}">฿<span class="fk-amt" data-count="{{ fin.proj_profit|floatformat:0 }}">{{ fin.proj_profit|floatformat:0|intcomma }}</span></div>
       <div class="fk-sub">ประมาณการจากราคาตั้งขาย</div>
     </div>
   </div>
@@ -140,15 +181,15 @@
     <div class="fk-ic green"><i data-lucide="badge-check"></i></div>
     <div class="fk-body">
       <div class="fk-lab">ขายเดือนนี้ ({{ fin.month_label }})</div>
-      <div class="fk-val">{{ fin.sold_month_count }} <span class="fk-unit">คัน</span></div>
-      <div class="fk-sub">มูลค่า ฿{{ fin.sold_month_value|floatformat:0|intcomma }}</div>
+      <div class="fk-val"><span class="fk-amt" data-count="{{ fin.sold_month_count }}">{{ fin.sold_month_count }}</span> <span class="fk-unit">คัน</span></div>
+      <div class="fk-sub">มูลค่า ฿<span class="fk-amt" data-count="{{ fin.sold_month_value|floatformat:0 }}">{{ fin.sold_month_value|floatformat:0|intcomma }}</span></div>
     </div>
   </div>
   <div class="fk">
     <div class="fk-ic teal"><span class="fk-baht">฿</span></div>
     <div class="fk-body">
       <div class="fk-lab">กำไรจริงเดือนนี้ ({{ fin.month_label }})</div>
-      <div class="fk-val {% if fin.month_profit < 0 %}neg{% endif %}">฿{{ fin.month_profit|floatformat:0|intcomma }}</div>
+      <div class="fk-val {% if fin.month_profit < 0 %}neg{% endif %}">฿<span class="fk-amt" data-count="{{ fin.month_profit|floatformat:0 }}">{{ fin.month_profit|floatformat:0|intcomma }}</span></div>
       <div class="fk-sub">จากรถที่ขายในเดือนนี้</div>
     </div>
   </div>
@@ -156,7 +197,7 @@
     <div class="fk-ic red"><i data-lucide="alert-circle"></i></div>
     <div class="fk-body">
       <div class="fk-lab">หนี้คงค้างรวม</div>
-      <div class="fk-val {% if fin.debt_out > 0 %}neg{% endif %}">฿{{ fin.debt_out|floatformat:0|intcomma }}</div>
+      <div class="fk-val {% if fin.debt_out > 0 %}neg{% endif %}">฿<span class="fk-amt" data-count="{{ fin.debt_out|floatformat:0 }}">{{ fin.debt_out|floatformat:0|intcomma }}</span></div>
       <div class="fk-sub"><a href="{% url 'accounting' %}" style="color:var(--blue);font-weight:600">ดูภาพรวมการเงิน →</a></div>
     </div>
   </div>
@@ -164,7 +205,7 @@
 {% endif %}
 
 <!-- กราฟโดนัท -->
-<div class="charts">
+<div class="charts pre">
 
   <!-- โดนัท 1: ตามประเภทรถ -->
   <div class="card donut-card">
@@ -256,6 +297,75 @@
 
 {% block scripts %}
 <script>
+  // ===== ตัวเลข KPI การเงิน นับวิ่งขึ้น (count-up) + คอมมาหลักพัน =====
+  (function(){
+    var els = document.querySelectorAll('.fin-kpis [data-count]');
+    if(!els.length) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce) return;                       // ปิดตามค่าระบบ — คงเลขจริงไว้
+    var fmt = function(n){ return Math.round(n).toLocaleString('en-US'); };
+    var easeOut = function(t){ return 1 - Math.pow(1 - t, 3); };
+    els.forEach(function(el, i){
+      var target = parseFloat(el.getAttribute('data-count')) || 0;
+      el.textContent = fmt(0);
+      var dur = 1000, delay = 220 + i * 80, t0 = null;
+      setTimeout(function(){
+        requestAnimationFrame(function step(ts){
+          if(t0 === null) t0 = ts;
+          var p = Math.min((ts - t0) / dur, 1);
+          el.textContent = fmt(target * easeOut(p));
+          if(p < 1) requestAnimationFrame(step);
+          else el.textContent = fmt(target);   // ปิดท้ายด้วยค่าจริงเป๊ะ
+        });
+      }, delay);
+    });
+  })();
+
+  // ===== อนิเมชันโดนัท: วาดกวาดเข้าตามเข็ม + วงเด้ง + เลขกลางนับขึ้น + legend ทยอยขึ้น =====
+  (function(){
+    var charts = document.querySelector('.charts');
+    if(!charts) return;
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduce){ charts.classList.remove('pre'); return; }   // ปิดอนิเมชันตามค่าระบบ
+
+    // ตั้ง delay ต่อ segment ให้กวาดเข้าทีละชิ้น (single sweep ต่อวง)
+    charts.querySelectorAll('.donut-card').forEach(function(card){
+      var cum = 0;
+      card.querySelectorAll('.donut-seg').forEach(function(s){
+        var da = (s.getAttribute('stroke-dasharray') || '').split(/\s+/);
+        var L = parseFloat(da[0]) || 0, C = parseFloat(da[1]) || 440;
+        s.style.transitionDelay = (cum * 0.55).toFixed(3) + 's';
+        cum += C ? L / C : 0;
+      });
+      // legend ทยอยโผล่
+      card.querySelectorAll('.lg-row').forEach(function(r, i){
+        r.style.transitionDelay = (0.25 + i * 0.07).toFixed(2) + 's';
+      });
+    });
+
+    // ตั้งเลขกลางวงเป็น 0 ไว้ก่อน (กันเห็นเลขจริงแวบตอนบล็อกยังซ่อน)
+    var nums = [];
+    charts.querySelectorAll('.donut-mid .n').forEach(function(el){
+      var target = parseInt(el.textContent, 10) || 0;
+      el.textContent = '0';
+      if(target > 0) nums.push({el: el, target: target});
+    });
+
+    // เริ่มวาดโดนัท + นับเลข ให้พอดีกับตอนบล็อกกราฟไหลเข้ามา (~320ms)
+    setTimeout(function(){
+      charts.classList.remove('pre');
+      nums.forEach(function(n){
+        var dur = 900, t0 = null;
+        requestAnimationFrame(function step(ts){
+          if(t0 === null) t0 = ts;
+          var p = Math.min((ts - t0) / dur, 1);
+          n.el.textContent = Math.round(p * n.target);
+          if(p < 1) requestAnimationFrame(step);
+        });
+      });
+    }, 320);
+  })();
+
   // กรองรายการ "รถต้องรีบจัดการ" ตามสถานะ (เกินกำหนด/ใกล้กำหนด) — กดป้ายซ้ำเพื่อยกเลิกตัวกรอง
   var urgFilter = 'all';
   function filterUrgent(f){

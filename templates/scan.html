@@ -96,10 +96,27 @@
   .hrow-meta{color:var(--mut);font-weight:500;font-size:12.5px}
   .hrow-note{margin:7px 0 0;font-size:13.5px;color:var(--ink-2);line-height:1.45;white-space:pre-wrap}
   .hrow-media{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px;margin-top:9px}
-  .hm{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#000;border:1px solid var(--line);display:block}
+  .hm{position:relative;aspect-ratio:1;border-radius:9px;overflow:hidden;background:#000;border:1px solid var(--line);
+      display:block;padding:0;width:100%;cursor:pointer;font:inherit;transition:transform .12s ease}
+  .hm:hover{transform:scale(1.03)}
   .hm img,.hm video{width:100%;height:100%;object-fit:cover}
   .hm .pv{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff}
   .hm .pv svg{width:22px;height:22px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.6))}
+
+  /* ===== Lightbox (ดูรูป/วิดีโอเต็มเป็น popup) ===== */
+  .lb{position:fixed;inset:0;background:rgba(8,8,12,.9);z-index:1600;display:none;
+      align-items:center;justify-content:center;padding:20px}
+  .lb.open{display:flex;animation:lbFade .2s ease}
+  @keyframes lbFade{from{opacity:0}to{opacity:1}}
+  .lb-content{max-width:96vw;max-height:90vh;animation:lbPop .22s cubic-bezier(.2,.8,.3,1.12)}
+  @keyframes lbPop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+  .lb-content img,.lb-content video{max-width:96vw;max-height:90vh;object-fit:contain;border-radius:10px;
+      display:block;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+  .lb-x{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+      background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;
+      -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);z-index:2}
+  .lb-x:hover{background:rgba(255,255,255,.28)}
+  .lb-x svg{width:22px;height:22px}
 
   @media(max-width:560px){.stage-grid{grid-template-columns:1fr}}
 </style>
@@ -190,14 +207,15 @@
       {% if media %}
       <div class="hrow-media">
         {% for m in media %}
-        <a class="hm" href="{{ m.file.url }}" target="_blank" rel="noopener">
+        <button type="button" class="hm" data-url="{{ m.file.url }}" data-video="{{ m.is_video|yesno:'1,' }}"
+                onclick="openLightbox(this)">
           {% if m.is_video %}
           <video src="{{ m.file.url }}" muted preload="metadata"></video>
           <span class="pv"><i data-lucide="play-circle"></i></span>
           {% else %}
           <img src="{{ m.file.url }}" alt="">
           {% endif %}
-        </a>
+        </button>
         {% endfor %}
       </div>
       {% endif %}
@@ -208,6 +226,12 @@
     {% endfor %}
   </div>
 
+</div>
+
+<!-- Lightbox ดูรูป/วิดีโอเต็ม (popup) -->
+<div class="lb" id="lightbox" onclick="if(event.target===this)closeLightbox()">
+  <button type="button" class="lb-x" onclick="closeLightbox()" aria-label="ปิด"><i data-lucide="x"></i></button>
+  <div class="lb-content" id="lbContent"></div>
 </div>
 
 <!-- popup ยืนยันยกเลิก -->
@@ -267,6 +291,30 @@
   document.getElementById('cancelModal')?.addEventListener('click', function(e){
     if(e.target === this) closeCancel();           // คลิกพื้นหลังปิด
   });
-  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeCancel(); });
+
+  // ===== Lightbox ดูรูป/วิดีโอเต็มเป็น popup =====
+  function openLightbox(el){
+    var url = el.getAttribute('data-url');
+    var isVideo = el.getAttribute('data-video') === '1';
+    var box = document.getElementById('lbContent');
+    box.innerHTML = isVideo
+      ? '<video src="' + url + '" controls autoplay playsinline></video>'
+      : '<img src="' + url + '" alt="">';
+    document.getElementById('lightbox').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if(window.lucide) lucide.createIcons();
+  }
+  function closeLightbox(){
+    document.getElementById('lightbox').classList.remove('open');
+    document.body.style.overflow = '';
+    document.getElementById('lbContent').innerHTML = '';    // หยุด/ล้างวิดีโอ
+  }
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){
+      if(document.getElementById('lightbox').classList.contains('open')) closeLightbox();
+      else closeCancel();
+    }
+  });
 </script>
 {% endblock %}
