@@ -28,6 +28,8 @@ def env_list(key, default=""):
 SECRET_KEY = os.getenv("SECRET_KEY", "dev-insecure-change-me")
 DEBUG = env_bool("DEBUG", True)
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
+# รองรับโดเมนชั่วคราวของ Vercel ทุกตัว (*.vercel.app) อัตโนมัติ
+ALLOWED_HOSTS += [".vercel.app"]
 SITE_URL = os.getenv("SITE_URL", "http://localhost:8000").rstrip("/")
 
 INSTALLED_APPS = [
@@ -149,6 +151,8 @@ else:
     CORS_ALLOWED_ORIGINS = _cors
 
 CSRF_TRUSTED_ORIGINS = [SITE_URL] if SITE_URL.startswith("https") else []
+# เชื่อถือโดเมน Vercel ทุกตัว (กัน CSRF error ตอน login บนโดเมนชั่วคราว)
+CSRF_TRUSTED_ORIGINS += ["https://*.vercel.app"]
 
 # ===== LINE Messaging API =====
 LINE_CHANNEL_TOKEN = os.getenv("LINE_CHANNEL_TOKEN", "")
